@@ -1,0 +1,2009 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>PUCK PRO - Learn Hockey!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://unpkg.com/tone@14.8.49/build/Tone.js"></script>
+<style>
+  * { -webkit-tap-highlight-color: transparent; touch-action: manipulation; box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body {
+    font-family: "Nunito", "SF Pro Rounded", "Quicksand", system-ui, sans-serif;
+    background: radial-gradient(circle at 50% 0%, #1b3a5c 0%, #0a1a2e 60%, #050d18 100%);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden; user-select: none;
+  }
+  #root { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+  @keyframes wave { 0%,100%{transform:rotate(6deg)} 50%{transform:rotate(-34deg)} }
+  @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
+  @keyframes dance { 0%,100%{transform:translateY(0) rotate(-5deg)} 25%{transform:translateY(-9px) rotate(5deg)} 50%{transform:translateY(0) rotate(-5deg)} 75%{transform:translateY(-9px) rotate(5deg)} }
+  @keyframes puckspin { from{transform:rotate(0)} to{transform:rotate(360deg)} }
+  @keyframes pulsering { 0%{transform:scale(.85);opacity:.75} 100%{transform:scale(1.9);opacity:0} }
+  @keyframes pulsescale { 0%,100%{transform:scale(1)} 50%{transform:scale(1.09)} }
+  @keyframes shakeX { 0%,100%{transform:translateX(0)} 15%{transform:translateX(-5px)} 30%{transform:translateX(5px)} 45%{transform:translateX(-5px)} 60%{transform:translateX(5px)} 75%{transform:translateX(-3px)} }
+  @keyframes cardshake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-7px) rotate(-3deg)} 60%{transform:translateX(7px) rotate(3deg)} }
+  @keyframes confettifall { 0%{transform:translateY(-30px) rotate(0);opacity:1} 100%{transform:translateY(560px) rotate(620deg);opacity:0} }
+  @keyframes popin { 0%{transform:scale(0)} 65%{transform:scale(1.18)} 100%{transform:scale(1)} }
+  @keyframes goalflash { 0%,100%{opacity:0} 25%,75%{opacity:1} }
+  @keyframes floaty { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+  @keyframes spin { to{transform:rotate(360deg)} }
+  @keyframes firework { 0%{transform:scale(0);opacity:1} 100%{transform:scale(1.6);opacity:0} }
+  @keyframes glowpulse { 0%,100%{filter:drop-shadow(0 0 2px #FFB300)} 50%{filter:drop-shadow(0 0 14px #FFB300)} }
+  @keyframes arrowbounce { 0%,100%{transform:translateX(0)} 50%{transform:translateX(7px)} }
+  @keyframes whistleshake { 0%,100%{transform:rotate(-10deg)} 50%{transform:rotate(10deg)} }
+  @keyframes skateglide { 0%{transform:translateX(-26px)} 50%{transform:translateX(26px)} 100%{transform:translateX(-26px)} }
+  @keyframes heartbreak { 0%{transform:scale(1)} 30%{transform:scale(1.35)} 100%{transform:scale(0) rotate(25deg);opacity:0} }
+  @keyframes flamewave { 0%,100%{transform:scale(1) rotate(-4deg)} 50%{transform:scale(1.14) rotate(4deg)} }
+  @keyframes slidedown { 0%{transform:translateY(-90px);opacity:0} 100%{transform:translateY(0);opacity:1} }
+  @keyframes risefade { 0%{transform:translateY(8px);opacity:0} 18%,82%{transform:translateY(0);opacity:1} 100%{transform:translateY(-22px);opacity:0} }
+  @keyframes bubblepop { 0%{transform:scale(0) translateY(10px)} 70%{transform:scale(1.1)} 100%{transform:scale(1) translateY(0)} }
+  @keyframes shimmer { 0%{transform:translateX(-120%)} 100%{transform:translateX(220%)} }
+  @keyframes tabhop { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-7px)} }
+  @keyframes ringout { 0%{transform:scale(.6);opacity:.8} 100%{transform:scale(2.4);opacity:0} }
+  @keyframes nudge { 0%,100%{transform:translateX(0) rotate(0)} 25%{transform:translateX(-6px) rotate(-5deg)} 75%{transform:translateX(6px) rotate(5deg)} }
+  .press { transition: transform .11s cubic-bezier(.34,1.6,.5,1); }
+  .press:active { transform: scale(.92); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-presets="react">
+const { useState, useReducer, useEffect, useRef, useMemo, useCallback } = React;
+
+/* ============================ CONSTANTS ============================ */
+const NAVY = "#0D2540";
+const GOLD = "#FFB300";
+const RED  = "#E53935";
+const BLUE = "#2196F3";
+const REGEN_MS = 5 * 60 * 1000;
+
+const THEMES = {
+  blue:   { name: "Blue Ice",      primary: "#2196F3", dark: "#1565C0", glow: "#64B5F6" },
+  red:    { name: "Red & White",   primary: "#E53935", dark: "#B71C1C", glow: "#EF9A9A" },
+  gold:   { name: "Black & Gold",  primary: "#2B2B2B", dark: "#000000", glow: "#FFB300" },
+  purple: { name: "Purple & Gold", primary: "#7B1FA2", dark: "#4A148C", glow: "#FFB300" },
+};
+
+const RANKS = ["Rookie", "Junior", "All-Star", "Pro", "Legend", "Hall of Famer"];
+
+const AVATARS = [
+  { id: 0, skin: "#FFD9A8", helmet: "#2196F3", name: "Sky"   },
+  { id: 1, skin: "#E8B98A", helmet: "#E53935", name: "Blaze" },
+  { id: 2, skin: "#7A4A24", helmet: "#FFB300", name: "Goldie"},
+  { id: 3, skin: "#B5732E", helmet: "#7B1FA2", name: "Nova"  },
+];
+
+const BADGES = [
+  { id: "first_goal",  name: "First Goal!",       icon: "🏒", desc: "Finish lesson 1" },
+  { id: "rule_rookie", name: "Rule Rookie",       icon: "🎓", desc: "Finish Period 1" },
+  { id: "penalty_pro", name: "Penalty Pro",       icon: "🚨", desc: "10 penalty answers right" },
+  { id: "speed_skater",name: "Speed Skater",      icon: "⚡",       desc: "Lesson under 2 minutes" },
+  { id: "hat_trick",   name: "Hat Trick",         icon: "🎩", desc: "3 right in a row" },
+  { id: "cup_bound",   name: "Stanley Cup Bound", icon: "🏆", desc: "Finish all 15 lessons" },
+  { id: "iron_goalie", name: "Iron Goalie",       icon: "🥅", desc: "Lesson with no hearts lost" },
+  { id: "comeback",    name: "Comeback Kid",      icon: "🔥", desc: "Right after a wrong" },
+];
+const BADGE_MAP = Object.fromEntries(BADGES.map(b => [b.id, b]));
+
+/* ============================ SOUND (Tone.js) ============================ */
+const Sound = (() => {
+  let ready = false, enabled = true, S = {}, musicLoop = null;
+  function build() {
+    if (ready || typeof Tone === "undefined") return;
+    const rev = new Tone.Reverb({ decay: 1.6, wet: 0.35 }).toDestination();
+    S.poly = new Tone.PolySynth(Tone.Synth).toDestination(); S.poly.volume.value = -9;
+    S.click = new Tone.MembraneSynth().toDestination(); S.click.volume.value = -14;
+    S.blip = new Tone.Synth({ oscillator: { type: "sine" } }).toDestination(); S.blip.volume.value = -10;
+    S.horn = new Tone.Synth({ oscillator: { type: "square" }, envelope: { attack: 0.04, release: 0.5 } }).connect(rev);
+    S.horn.volume.value = -16;
+    S.spark = new Tone.Synth({ oscillator: { type: "triangle" } }).toDestination(); S.spark.volume.value = -12;
+    ready = true;
+  }
+  function now() { return Tone.now(); }
+  return {
+    setEnabled(v) { enabled = v; if (!v) Sound.stopMusic(); },
+    async unlock() { try { await Tone.start(); build(); } catch (e) {} },
+    tap() { if (!enabled || !ready) return; S.click.triggerAttackRelease("C2", "32n"); },
+    correct() { if (!enabled || !ready) return; ["C5","E5","G5","C6"].forEach((n,i)=>S.poly.triggerAttackRelease(n,"8n",now()+i*0.1)); },
+    wrong() { if (!enabled || !ready) return; S.blip.triggerAttackRelease("E4","16n",now()); S.blip.triggerAttackRelease("C4","8n",now()+0.12); },
+    goal() { if (!enabled || !ready) return; S.horn.triggerAttackRelease("C3","2n",now()); S.horn.triggerAttackRelease("G2","2n",now()+0.04); },
+    levelup() { if (!enabled || !ready) return; ["C5","E5","G5","C6","E6","G6"].forEach((n,i)=>S.poly.triggerAttackRelease(n,"8n",now()+i*0.11)); S.horn.triggerAttackRelease("C3","2n",now()+0.7); },
+    coin() { if (!enabled || !ready) return; S.spark.triggerAttackRelease("B5","16n",now()); S.spark.triggerAttackRelease("E6","16n",now()+0.09); },
+    badge() { if (!enabled || !ready) return; ["G5","C6","E6"].forEach((n,i)=>S.spark.triggerAttackRelease(n,"16n",now()+i*0.08)); },
+    startMusic() {
+      if (!enabled || !ready || musicLoop) return;
+      const m = new Tone.Synth({ oscillator: { type: "triangle" }, envelope: { release: 0.4 } }).toDestination();
+      m.volume.value = -24;
+      const notes = ["C4","E4","G4","E4","F4","A4","G4","E4","D4","F4","A4","F4","G4","B4","C5","G4"];
+      let i = 0;
+      musicLoop = new Tone.Loop((t) => { m.triggerAttackRelease(notes[i % notes.length], "8n", t); i++; }, "4n");
+      Tone.Transport.bpm.value = 108;
+      musicLoop.start(0); Tone.Transport.start();
+    },
+    stopMusic() {
+      if (musicLoop) { musicLoop.stop(); musicLoop.dispose(); musicLoop = null; try { Tone.Transport.stop(); } catch(e){} }
+    },
+  };
+})();
+
+/* ============================ SPEECH (Web Speech API) ============================ */
+const Speech = (() => {
+  let voice = null, enabled = true;
+  function pick() {
+    if (typeof window === "undefined" || !window.speechSynthesis) return;
+    const v = window.speechSynthesis.getVoices();
+    const pref = ["Samantha","Google US English","Microsoft Zira","Karen","Victoria","Female"];
+    for (const p of pref) { const f = v.find(x => x.name.includes(p)); if (f) { voice = f; return; } }
+    voice = v.find(x => x.lang && x.lang.startsWith("en")) || v[0] || null;
+  }
+  if (typeof window !== "undefined" && window.speechSynthesis) {
+    pick();
+    window.speechSynthesis.onvoiceschanged = pick;
+  }
+  return {
+    setEnabled(v) { enabled = v; if (!v) Speech.stop(); },
+    speak(text) {
+      if (!enabled || typeof window === "undefined" || !window.speechSynthesis) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.rate = 0.92; u.pitch = 1.3; u.volume = 1;
+        if (voice) u.voice = voice;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    },
+    stop() { try { window.speechSynthesis.cancel(); } catch (e) {} },
+  };
+})();
+
+/* ============================ LESSON DATA ============================ */
+const LESSONS = [
+  /* ---------- PERIOD 1: BASICS ---------- */
+  { id:1, period:1, title:"The Rink", icon:"🏟️",
+    pages:[
+      { t:"This is the rink!", b:"Hockey is played on ice.", art:"rink", n:"This is a hockey rink! The whole game happens here on the cold, shiny ice." },
+      { t:"Red and blue lines", b:"Lines split the ice up.", art:"bluelines", n:"See the lines? One red line sits in the middle. Two blue lines make three zones." },
+      { t:"A net at each end", b:"Players shoot the puck here.", art:"net", n:"At each end there is a net. Players try to shoot the puck right inside it!" },
+    ],
+    scenarios:[
+      { id:"s1a", scene:"art", art:"bluelines", q:"Which line is in the MIDDLE?", opts:[{i:"🔴",l:"Red Line"},{i:"🔵",l:"Blue Line"},{i:"🥅",l:"Goal Line"}], correct:0, explain:"The red line splits the rink in half!" },
+      { id:"s1b", scene:"art", art:"net", q:"Where do you score?", opts:[{i:"🪑",l:"The Bench"},{i:"🥅",l:"The Net"},{i:"📦",l:"The Box"}], correct:1, explain:"Goals go in the net!" },
+      { id:"s1c", scene:"art", art:"rink", q:"Hockey is played on...?", opts:[{i:"🌊",l:"Water"},{i:"🌱",l:"Grass"},{i:"❄️",l:"Ice"}], correct:2, explain:"Cold, smooth ice — perfect for skating!" },
+    ]},
+  { id:2, period:1, title:"The Players", icon:"👥",
+    pages:[
+      { t:"Six on the ice", b:"Five skaters, one goalie.", art:"players", n:"Each team puts six players on the ice. Five skaters and one goalie!" },
+      { t:"Meet the goalie", b:"The goalie guards the net.", art:"goalie", n:"The goalie stands in front of the net. Their job is to stop the puck!" },
+      { t:"Skaters zoom fast", b:"Skaters chase the puck.", art:"skater", n:"Skaters race all over the ice. They chase the puck and try to score!" },
+    ],
+    scenarios:[
+      { id:"s2a", scene:"art", art:"goalie", q:"Who guards the net?", opts:[{i:"🧑‍🏫",l:"The Coach"},{i:"🥅",l:"The Goalie"},{i:"🙋",l:"A Fan"}], correct:1, explain:"The goalie protects the net!" },
+      { id:"s2b", scene:"art", art:"players", q:"How many skaters skate?", opts:[{i:"5️⃣",l:"Five"},{i:"🔟",l:"Ten"},{i:"1️⃣",l:"One"}], correct:0, explain:"Five skaters plus one goalie!" },
+      { id:"s2c", scene:"art", art:"skater", q:"What do skaters chase?", opts:[{i:"🏒",l:"The Puck"},{i:"⚽",l:"A Ball"},{i:"🐦",l:"A Bird"}], correct:0, explain:"They chase the puck all game long!" },
+    ]},
+  { id:3, period:1, title:"Gear Up!", icon:"🪖",
+    pages:[
+      { t:"Gear keeps you safe", b:"Players wear lots of pads.", art:"equipment", n:"Hockey players wear pads everywhere. The gear keeps them safe and snug." },
+      { t:"Helmet for your head", b:"A helmet protects your head.", art:"helmet", n:"Always wear a helmet! It keeps your head safe on the ice." },
+      { t:"The hockey stick", b:"The stick moves the puck.", art:"stickpuck", n:"The stick is how players push, pass, and shoot the puck." },
+    ],
+    scenarios:[
+      { id:"s3a", scene:"art", art:"helmet", q:"What protects your head?", opts:[{i:"🧢",l:"A Hat"},{i:"🪖",l:"A Helmet"},{i:"🧣",l:"A Scarf"}], correct:1, explain:"A helmet keeps your head safe!" },
+      { id:"s3b", scene:"art", art:"stickpuck", q:"What shoots the puck?", opts:[{i:"🏒",l:"A Stick"},{i:"✋",l:"A Hand"},{i:"🦶",l:"A Foot"}], correct:0, explain:"The stick shoots the puck!" },
+      { id:"s3c", scene:"art", art:"equipment", q:"Why wear pads?", opts:[{i:"😎",l:"Look Cool"},{i:"🛡️",l:"Stay Safe"},{i:"🍦",l:"Stay Cold"}], correct:1, explain:"Pads keep players safe!" },
+    ]},
+  { id:4, period:1, title:"Goal of the Game", icon:"🎯",
+    pages:[
+      { t:"Score more goals!", b:"More goals means you win.", art:"scoreboard", n:"The goal of hockey is simple. Score more goals than the other team!" },
+      { t:"Shoot it in the net", b:"Put the puck in the net.", art:"goal", n:"To score, players shoot the puck into the other team's net." },
+      { t:"Play fair, have fun", b:"Be a great teammate.", art:"players", n:"The best players cheer for friends and always play fair." },
+    ],
+    scenarios:[
+      { id:"s4a", scene:"art", art:"scoreboard", q:"How do you WIN?", opts:[{i:"⚽",l:"More Goals"},{i:"👥",l:"More Players"},{i:"📣",l:"Loud Cheers"}], correct:0, explain:"The team with more goals wins!" },
+      { id:"s4b", scene:"rink", play:"goal", q:"The puck flies at the net...", opts:[{i:"🚨",l:"GOAL!"},{i:"🚫",l:"Offsides"},{i:"⚪",l:"Faceoff"}], correct:0, explain:"In the net — that's a GOAL!" },
+      { id:"s4c", scene:"art", art:"players", q:"A great team has...?", opts:[{i:"🤝",l:"Teamwork"},{i:"😤",l:"Yelling"},{i:"🙈",l:"Hiding"}], correct:0, explain:"Teamwork wins games!" },
+    ]},
+  { id:5, period:1, title:"Scoring Goals", icon:"🚨",
+    pages:[
+      { t:"A goal is one point", b:"Each goal counts as one.", art:"scoreboard", n:"Every goal is worth one point. Score lots to win the game!" },
+      { t:"The puck must cross", b:"It fully crosses the line.", art:"goalline", n:"For a goal, the whole puck must cross the goal line into the net." },
+      { t:"Red light, GOAL!", b:"The red light flashes.", art:"goallight", n:"When a goal is scored, the big red light flashes! Everyone cheers!" },
+    ],
+    scenarios:[
+      { id:"s5a", scene:"rink", play:"goal", q:"Puck crosses the goal line!", opts:[{i:"🚨",l:"GOAL!"},{i:"❄️",l:"Icing"},{i:"🚫",l:"Offsides"}], correct:0, explain:"All the way in — GOAL!" },
+      { id:"s5b", scene:"rink", play:"save", q:"The goalie grabs the puck!", opts:[{i:"🚨",l:"GOAL!"},{i:"🧤",l:"Great Save"},{i:"⚠️",l:"Penalty"}], correct:1, explain:"The goalie made a great save!" },
+      { id:"s5c", scene:"art", art:"goallight", q:"Red light is on! That means...", opts:[{i:"🚨",l:"GOAL!"},{i:"🚫",l:"Offsides"},{i:"⏸️",l:"Timeout"}], correct:0, explain:"Red light means a goal was scored!" },
+    ]},
+  /* ---------- PERIOD 2: RULES ---------- */
+  { id:6, period:2, title:"Offsides", icon:"🚫",
+    pages:[
+      { t:"What is offsides?", b:"Wait for the puck!", art:"offside", n:"Offsides means a player went into the zone too early. Wait for the puck!" },
+      { t:"Puck crosses first", b:"The puck goes in first.", art:"bluelines", n:"The puck must cross the blue line before the players do." },
+      { t:"Then skaters can go", b:"Now chase the puck!", art:"skater", n:"Once the puck is in, skaters can race in and chase it." },
+    ],
+    scenarios:[
+      { id:"s6a", scene:"rink", play:"offside", q:"Player crossed the blue line FIRST!", opts:[{i:"🚨",l:"GOAL!"},{i:"🚫",l:"Offsides"},{i:"⚪",l:"Faceoff"}], correct:1, explain:"Too early — that's offsides!" },
+      { id:"s6b", scene:"rink", play:"onside", q:"The puck went in first, then the player.", opts:[{i:"✅",l:"Play On!"},{i:"🚫",l:"Offsides"},{i:"❄️",l:"Icing"}], correct:0, explain:"Puck first — that's legal. Play on!" },
+      { id:"s6c", scene:"rink", play:"offside", q:"Skating in too soon means...", opts:[{i:"🚫",l:"Offsides"},{i:"🚨",l:"GOAL!"},{i:"⚡",l:"Power Play"}], correct:0, explain:"Going early is always offsides!" },
+    ]},
+  { id:7, period:2, title:"Icing", icon:"❄️",
+    pages:[
+      { t:"What is icing?", b:"Don't shoot too far.", art:"icing", n:"Icing is when a player shoots the puck way too far down the ice." },
+      { t:"All the way down", b:"Past the far goal line.", art:"icing", n:"If the puck slides all the way past the far line untouched, that's icing." },
+      { t:"The whistle blows", b:"Faceoff goes back down.", art:"whistle", n:"The ref blows the whistle. The faceoff goes back to where the puck started." },
+    ],
+    scenarios:[
+      { id:"s7a", scene:"rink", play:"icing", q:"Puck slid the WHOLE way, untouched!", opts:[{i:"❄️",l:"Icing"},{i:"🚨",l:"GOAL!"},{i:"🚫",l:"Offsides"}], correct:0, explain:"All the way down — that's icing!" },
+      { id:"s7b", scene:"rink", play:"icing", q:"A long shot nobody touched...", opts:[{i:"⚡",l:"Power Play"},{i:"❄️",l:"Icing"},{i:"🏆",l:"Faceoff Win"}], correct:1, explain:"Untouched and too far — icing!" },
+      { id:"s7c", scene:"art", art:"whistle", q:"After icing, what happens?", opts:[{i:"⚪",l:"Faceoff"},{i:"🚨",l:"GOAL!"},{i:"⚠️",l:"Penalty"}], correct:0, explain:"The faceoff goes back down the ice!" },
+    ]},
+  { id:8, period:2, title:"Penalties", icon:"⚠️",
+    pages:[
+      { t:"Play nice out there", b:"No tripping or pushing.", art:"whistle", n:"Hockey has rules to keep everyone safe. No tripping or pushing!" },
+      { t:"Time in the box", b:"Bad moves mean the box.", art:"penaltybox", n:"Break a rule and you sit in the penalty box for a little while." },
+      { t:"The goalie's crease", b:"Don't bump the goalie.", art:"crease", n:"The blue crease belongs to the goalie. Stay out of their space!" },
+    ],
+    scenarios:[
+      { id:"s8a", scene:"rink", play:"trip", q:"A player TRIPS another with a stick!", opts:[{i:"🚨",l:"GOAL!"},{i:"⚠️",l:"Penalty"},{i:"⚪",l:"Faceoff"}], correct:1, explain:"Tripping is a penalty!", penalty:true },
+      { id:"s8b", scene:"rink", play:"checkbehind", q:"A big hit from BEHIND!", opts:[{i:"🟥",l:"Big Penalty"},{i:"🚨",l:"GOAL!"},{i:"🚫",l:"Offsides"}], correct:0, explain:"Hits from behind are a major penalty!", penalty:true },
+      { id:"s8c", scene:"art", art:"penaltybox", q:"Where does the rule-breaker go?", opts:[{i:"📦",l:"Penalty Box"},{i:"🪑",l:"The Bench"},{i:"🥅",l:"The Net"}], correct:0, explain:"Straight to the penalty box!", penalty:true },
+    ]},
+  { id:9, period:2, title:"Power Plays", icon:"⚡",
+    pages:[
+      { t:"One team has more!", b:"A penalty makes 5 on 4.", art:"powerplay", n:"When a player is in the box, the other team has an extra skater!" },
+      { t:"Power play time", b:"More players, big chance.", art:"powerplay", n:"Five skaters against four is called a power play. A great scoring chance!" },
+      { t:"Score while you can", b:"Use your extra player!", art:"goal", n:"On a power play, the team works hard to score before the penalty ends." },
+    ],
+    scenarios:[
+      { id:"s9a", scene:"rink", play:"powerplay", q:"One team is in the box. Now it's...", opts:[{i:"⚡",l:"Power Play"},{i:"🚫",l:"Offsides"},{i:"❄️",l:"Icing"}], correct:0, explain:"Extra skater — that's a power play!", penalty:true },
+      { id:"s9b", scene:"rink", play:"powerplay", q:"Five skaters vs four. Who has the edge?", opts:[{i:"5️⃣",l:"Team of 5"},{i:"4️⃣",l:"Team of 4"},{i:"🤝",l:"Same"}], correct:0, explain:"More players means a better chance!", penalty:true },
+      { id:"s9c", scene:"art", art:"powerplay", q:"A power play is a big...?", opts:[{i:"🎯",l:"Chance"},{i:"⚠️",l:"Penalty"},{i:"⏸️",l:"Timeout"}], correct:0, explain:"A power play is a big chance to score!", penalty:true },
+    ]},
+  { id:10, period:2, title:"Faceoffs", icon:"⚪",
+    pages:[
+      { t:"Every faceoff", b:"The ref drops the puck.", art:"faceoff", n:"A faceoff starts the play. The ref drops the puck between two players." },
+      { t:"Two players ready", b:"One from each team.", art:"faceoff", n:"Two players face each other, sticks down, ready to grab the puck." },
+      { t:"Win the puck!", b:"Get it for your team.", art:"faceoff", n:"When the puck drops, players battle to win it for their team!" },
+    ],
+    scenarios:[
+      { id:"s10a", scene:"rink", play:"faceoff", q:"The ref drops the puck. This is a...", opts:[{i:"⚪",l:"Faceoff"},{i:"🚨",l:"GOAL!"},{i:"⚠️",l:"Penalty"}], correct:0, explain:"Two players, dropped puck — a faceoff!" },
+      { id:"s10b", scene:"rink", play:"goaliecover", q:"The goalie covers the puck. Now...", opts:[{i:"🚨",l:"GOAL!"},{i:"⚪",l:"Faceoff"},{i:"❄️",l:"Icing"}], correct:1, explain:"Goalie covers it — faceoff time!" },
+      { id:"s10c", scene:"art", art:"faceoff", q:"How many players take a faceoff?", opts:[{i:"2️⃣",l:"Two"},{i:"🔟",l:"Ten"},{i:"0️⃣",l:"Zero"}], correct:0, explain:"Two players — one from each team!" },
+    ]},
+  /* ---------- PERIOD 3: GAME DAY ---------- */
+  { id:11, period:3, title:"Positions", icon:"🛡️",
+    pages:[
+      { t:"Forwards score goals", b:"They attack and shoot.", art:"positions", n:"Forwards lead the attack. Their job is to score lots of goals!" },
+      { t:"Defense protects", b:"They stop the attackers.", art:"positions", n:"Defenders stay back and stop the other team from scoring." },
+      { t:"Goalie guards the net", b:"The last line of defense.", art:"goalie", n:"The goalie is the last wall. Nothing gets past without a fight!" },
+    ],
+    scenarios:[
+      { id:"s11a", scene:"art", art:"positions", q:"Who tries to SCORE the most?", opts:[{i:"⚔️",l:"Forwards"},{i:"🥅",l:"Goalie"},{i:"🧑‍🏫",l:"Coach"}], correct:0, explain:"Forwards lead the attack!" },
+      { id:"s11b", scene:"art", art:"positions", q:"Who STOPS the attackers?", opts:[{i:"⚔️",l:"Forwards"},{i:"🛡️",l:"Defense"},{i:"🙋",l:"Fans"}], correct:1, explain:"Defenders protect their zone!" },
+      { id:"s11c", scene:"art", art:"goalie", q:"Who is the LAST line of defense?", opts:[{i:"🥅",l:"Goalie"},{i:"⚔️",l:"Forward"},{i:"📣",l:"Ref"}], correct:0, explain:"The goalie is the final wall!" },
+    ]},
+  { id:12, period:3, title:"Line Changes", icon:"🔄",
+    pages:[
+      { t:"Players get tired", b:"Skating fast is hard work.", art:"bench", n:"Skating super fast is tiring! Players need to rest a lot." },
+      { t:"Swap on the fly", b:"Fresh players jump on.", art:"bench", n:"Tired players jump off and fresh players hop on. That's a line change!" },
+      { t:"Quick and ready", b:"Teamwork keeps it fast.", art:"bench", n:"Fast line changes keep the team fresh and ready to go!" },
+    ],
+    scenarios:[
+      { id:"s12a", scene:"art", art:"bench", q:"Why do teams change lines?", opts:[{i:"😴",l:"To Rest"},{i:"🙈",l:"To Hide"},{i:"🍔",l:"To Eat"}], correct:0, explain:"Fresh legs play their best!" },
+      { id:"s12b", scene:"art", art:"bench", q:"Tired players go to the...?", opts:[{i:"🪑",l:"Bench"},{i:"🥅",l:"Net"},{i:"📦",l:"Box"}], correct:0, explain:"They rest on the bench!" },
+      { id:"s12c", scene:"art", art:"bench", q:"Fresh players are...?", opts:[{i:"⚡",l:"Ready to Go"},{i:"😴",l:"Sleepy"},{i:"🤔",l:"Lost"}], correct:0, explain:"Fresh and ready to skate!" },
+    ]},
+  { id:13, period:3, title:"Overtime", icon:"⏱️",
+    pages:[
+      { t:"A tie game!", b:"Both teams are even.", art:"scoreboard", n:"Sometimes the score is tied when time runs out. Nobody has won yet!" },
+      { t:"Overtime begins", b:"Play more to win.", art:"overtimeclock", n:"In overtime, the teams keep playing to find a winner!" },
+      { t:"First goal wins!", b:"Score and you win it!", art:"goallight", n:"In overtime, the very first goal wins the whole game!" },
+    ],
+    scenarios:[
+      { id:"s13a", scene:"art", art:"scoreboard", q:"The game is TIED at the end!", opts:[{i:"⏱️",l:"Overtime"},{i:"🚨",l:"GOAL!"},{i:"🏁",l:"Game Over"}], correct:0, explain:"A tie means overtime!" },
+      { id:"s13b", scene:"rink", play:"goal", q:"A goal is scored in overtime!", opts:[{i:"🏆",l:"Game Winner"},{i:"🚫",l:"Offsides"},{i:"🔁",l:"Keep Playing"}], correct:0, explain:"First overtime goal wins it all!" },
+      { id:"s13c", scene:"art", art:"overtimeclock", q:"The first overtime goal...?", opts:[{i:"🏆",l:"Wins"},{i:"😢",l:"Loses"},{i:"🤷",l:"Nothing"}], correct:0, explain:"It wins the game right away!" },
+    ]},
+  { id:14, period:3, title:"Shootouts", icon:"🎪",
+    pages:[
+      { t:"Still tied? Shootout!", b:"One player vs goalie.", art:"shootout", n:"If it's still tied, it's a shootout! One skater against the goalie." },
+      { t:"Skate in alone", b:"Take your best shot.", art:"shootout", n:"The skater races in all alone and takes one big shot!" },
+      { t:"Most goals wins", b:"Score more to win!", art:"shootout", n:"Each team takes turns. The team that scores the most wins!" },
+    ],
+    scenarios:[
+      { id:"s14a", scene:"art", art:"shootout", q:"One skater, one goalie. This is a...", opts:[{i:"🎪",l:"Shootout"},{i:"⚪",l:"Faceoff"},{i:"⚡",l:"Power Play"}], correct:0, explain:"One-on-one — a shootout!" },
+      { id:"s14b", scene:"rink", play:"goal", q:"The shootout shot goes in!", opts:[{i:"🚨",l:"Score!"},{i:"🧤",l:"Miss"},{i:"⚠️",l:"Penalty"}], correct:0, explain:"Right in the net — score!" },
+      { id:"s14c", scene:"art", art:"shootout", q:"The shootout winner has the...?", opts:[{i:"🥇",l:"Most Goals"},{i:"📣",l:"Loudest Fans"},{i:"📏",l:"Tallest Player"}], correct:0, explain:"Most goals wins the shootout!" },
+    ]},
+  { id:15, period:3, title:"The Stanley Cup", icon:"🏆",
+    pages:[
+      { t:"The biggest prize", b:"The Stanley Cup!", art:"cup", n:"The Stanley Cup is the biggest, shiniest trophy in all of hockey!" },
+      { t:"Win the playoffs", b:"Beat every team.", art:"cup", n:"To win the Cup, a team must beat every other team in the playoffs." },
+      { t:"You're a champion!", b:"Lift the Cup high!", art:"cup", n:"Champions get to lift the Stanley Cup high above their heads. Hooray!" },
+    ],
+    scenarios:[
+      { id:"s15a", scene:"art", art:"cup", q:"What is hockey's BIGGEST trophy?", opts:[{i:"🏆",l:"Stanley Cup"},{i:"🥏",l:"Gold Puck"},{i:"🎩",l:"Big Hat"}], correct:0, explain:"The Stanley Cup is the greatest prize!" },
+      { id:"s15b", scene:"art", art:"cup", q:"How do you WIN the Cup?", opts:[{i:"🏆",l:"Win Playoffs"},{i:"📏",l:"Be Tall"},{i:"📣",l:"Yell Loud"}], correct:0, explain:"Win the playoffs to lift the Cup!" },
+      { id:"s15c", scene:"art", art:"cup", q:"Champions lift the Cup...?", opts:[{i:"⬆️",l:"Up High"},{i:"🚫",l:"Never"},{i:"🐢",l:"Slowly"}], correct:0, explain:"High in the air for everyone to see!" },
+    ]},
+];
+const LESSON_MAP = Object.fromEntries(LESSONS.map(l => [l.id, l]));
+const PERIODS = [
+  { n:1, name:"Period 1", sub:"The Basics" },
+  { n:2, name:"Period 2", sub:"The Rules" },
+  { n:3, name:"Period 3", sub:"Game Day" },
+];
+
+const QUEST = { text:"Get 5 penalty answers right!", goal:5, reward:30, icon:"🚨" };
+const ENCOURAGE = ["Great job!","You're on fire!","Way to go!","Awesome!","Hat trick hero!","Nice one!","Super skater!","You rock!"];
+
+/* ============================ MASCOT ============================ */
+function Mascot({ mood = "idle", color = BLUE, size = 96 }) {
+  const anim = mood === "dance" ? "dance 0.6s ease-in-out infinite"
+    : mood === "cheer" ? "bob 0.5s ease-in-out infinite"
+    : "bob 2.6s ease-in-out infinite";
+  const armAnim = (mood === "wave" || mood === "cheer") ? "wave 0.6s ease-in-out infinite" : "none";
+  return (
+    <svg viewBox="0 0 120 130" width={size} height={size * 1.08} style={{ animation: anim, overflow: "visible" }}>
+      <ellipse cx="60" cy="124" rx="30" ry="6" fill="#0D2540" opacity="0.16" />
+      {/* legs */}
+      <rect x="46" y="96" width="11" height="22" rx="5" fill="#15334d" />
+      <rect x="63" y="96" width="11" height="22" rx="5" fill="#15334d" />
+      <ellipse cx="50" cy="120" rx="11" ry="5" fill="#90A4AE" />
+      <ellipse cx="70" cy="120" rx="11" ry="5" fill="#90A4AE" />
+      {/* body jersey */}
+      <path d="M34 64 Q60 54 86 64 L82 100 Q60 108 38 100 Z" fill={color} />
+      <rect x="38" y="78" width="44" height="9" fill="#ffffff" opacity="0.85" />
+      <text x="60" y="86" fontSize="9" fontWeight="900" fill={color} textAnchor="middle">PP</text>
+      {/* far arm */}
+      <g style={{ transformOrigin: "84px 66px", animation: armAnim }}>
+        <rect x="80" y="64" width="11" height="30" rx="5" fill={color} />
+        <circle cx="86" cy="96" r="7" fill="#FFD9A8" />
+      </g>
+      {/* near arm holding stick */}
+      <rect x="28" y="64" width="11" height="28" rx="5" fill={color} />
+      <circle cx="33" cy="93" r="7" fill="#FFD9A8" />
+      <line x1="33" y1="93" x2="20" y2="120" stroke="#7A4A24" strokeWidth="4" strokeLinecap="round" />
+      <path d="M14 118 L26 124" stroke="#7A4A24" strokeWidth="6" strokeLinecap="round" />
+      {/* head */}
+      <circle cx="60" cy="40" r="25" fill="#FFD9A8" />
+      <path d="M35 38 A25 25 0 0 1 85 38 L85 30 A25 25 0 0 0 35 30 Z" fill={color} />
+      <path d="M35 38 A25 25 0 0 1 85 38" fill="none" stroke="#ffffff" strokeWidth="3" opacity="0.5" />
+      <rect x="33" y="36" width="54" height="7" rx="3" fill="#15334d" />
+      {/* eyes */}
+      <circle cx="50" cy="46" r="6" fill="#fff" />
+      <circle cx="70" cy="46" r="6" fill="#fff" />
+      <circle cx="51" cy="47" r="3.4" fill="#0D2540" />
+      <circle cx="71" cy="47" r="3.4" fill="#0D2540" />
+      <circle cx="52.5" cy="45.5" r="1.2" fill="#fff" />
+      <circle cx="72.5" cy="45.5" r="1.2" fill="#fff" />
+      {/* cheeks + smile */}
+      <circle cx="43" cy="55" r="4" fill="#FF8A80" opacity="0.6" />
+      <circle cx="77" cy="55" r="4" fill="#FF8A80" opacity="0.6" />
+      <path d="M50 56 Q60 65 70 56" fill="none" stroke="#0D2540" strokeWidth="3" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/* ============================ AVATAR ============================ */
+function Avatar({ id = 0, size = 64 }) {
+  const a = AVATARS[id] || AVATARS[0];
+  return (
+    <svg viewBox="0 0 100 100" width={size} height={size}>
+      <circle cx="50" cy="50" r="48" fill="#E8F4FF" />
+      <circle cx="50" cy="78" r="30" fill={a.helmet} />
+      <circle cx="50" cy="46" r="26" fill={a.skin} />
+      <path d="M24 44 A26 26 0 0 1 76 44 L76 34 A26 26 0 0 0 24 34 Z" fill={a.helmet} />
+      <rect x="22" y="41" width="56" height="7" rx="3" fill="#15334d" />
+      <circle cx="40" cy="52" r="6" fill="#fff" />
+      <circle cx="60" cy="52" r="6" fill="#fff" />
+      <circle cx="41" cy="53" r="3.4" fill="#0D2540" />
+      <circle cx="61" cy="53" r="3.4" fill="#0D2540" />
+      <circle cx="42.4" cy="51.6" r="1.3" fill="#fff" />
+      <circle cx="62.4" cy="51.6" r="1.3" fill="#fff" />
+      <circle cx="33" cy="62" r="4.5" fill="#FF8A80" opacity="0.6" />
+      <circle cx="67" cy="62" r="4.5" fill="#FF8A80" opacity="0.6" />
+      <path d="M40 63 Q50 72 60 63" fill="none" stroke="#0D2540" strokeWidth="3.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/* ============================ ICONS ============================ */
+const Icon = {
+  home: (c) => <svg viewBox="0 0 24 24" width="26" height="26" fill="none"><path d="M3 11.5 12 4l9 7.5" stroke={c} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"/><path d="M6 10v9h12v-9" stroke={c} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"/></svg>,
+  trophy: (c) => <svg viewBox="0 0 24 24" width="26" height="26" fill="none"><path d="M7 4h10v5a5 5 0 0 1-10 0V4Z" stroke={c} strokeWidth="2.6" strokeLinejoin="round"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M10 15h4M9 20h6M12 15v5" stroke={c} strokeWidth="2.6" strokeLinecap="round"/></svg>,
+  gear: (c) => <svg viewBox="0 0 24 24" width="26" height="26" fill="none"><circle cx="12" cy="12" r="3.4" stroke={c} strokeWidth="2.6"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" stroke={c} strokeWidth="2.6" strokeLinecap="round"/></svg>,
+  speaker: (c) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none"><path d="M4 9v6h4l5 4V5L8 9H4Z" fill={c}/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" stroke={c} strokeWidth="2.4" strokeLinecap="round"/></svg>,
+  lock: (c) => <svg viewBox="0 0 24 24" width="20" height="20" fill="none"><rect x="5" y="10" width="14" height="10" rx="2.5" fill={c}/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke={c} strokeWidth="2.6"/></svg>,
+  check: (c) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none"><path d="M5 13l4 4L19 7" stroke={c} strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"/></svg>,
+  arrow: (c) => <svg viewBox="0 0 24 24" width="26" height="26" fill="none"><path d="M5 12h13M12 5l7 7-7 7" stroke={c} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"/></svg>,
+  back: (c) => <svg viewBox="0 0 24 24" width="24" height="24" fill="none"><path d="M15 5l-7 7 7 7" stroke={c} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"/></svg>,
+  heart: (c) => <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 21s-7-4.5-9.5-9C1 9 2.5 5 6.5 5 9 5 12 8 12 8s3-3 5.5-3C21.5 5 23 9 21.5 12 19 16.5 12 21 12 21Z" fill={c}/></svg>,
+  flame: (c) => <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2c1 4-3 5-3 9a3 3 0 0 0 6 0c0-1-1-2-1-2 2 1 4 3 4 6a6 6 0 1 1-12 0c0-6 6-7 6-13Z" fill={c}/></svg>,
+  star: (c) => <svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.8 5.4 21l1.4-7L1.6 9.3l7-.8L12 2Z" fill={c}/></svg>,
+};
+
+/* ============================ ART ILLUSTRATIONS ============================ */
+function MiniPlayer({ x, y, c, s = 1 }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <ellipse cx="0" cy="0" rx="11" ry="11" fill={c} stroke="#0D2540" strokeWidth="2.2" />
+      <circle cx="0" cy="-1" r="4.4" fill="#fff" opacity="0.9" />
+      <line x1="9" y1="3" x2="22" y2="11" stroke="#0D2540" strokeWidth="3" strokeLinecap="round" />
+    </g>
+  );
+}
+
+function Art({ art, theme }) {
+  const tp = (theme && theme.primary) || BLUE;
+  const wrap = (children) => (
+    <svg viewBox="0 0 220 150" width="100%" height="100%" style={{ overflow: "visible" }}>{children}</svg>
+  );
+  switch (art) {
+    case "rink": case "bluelines": case "goalline":
+      return wrap(<g>
+        <rect x="10" y="14" width="200" height="122" rx="30" fill="#F3FAFF" stroke="#B3D9F2" strokeWidth="3" />
+        <line x1="110" y1="14" x2="110" y2="136" stroke={RED} strokeWidth={art==="rink"?3:3} />
+        <line x1="73" y1="14" x2="73" y2="136" stroke={BLUE} strokeWidth={art==="bluelines"?7:4} />
+        <line x1="147" y1="14" x2="147" y2="136" stroke={BLUE} strokeWidth={art==="bluelines"?7:4} />
+        <circle cx="110" cy="75" r="20" fill="none" stroke={RED} strokeWidth="3" />
+        <circle cx="110" cy="75" r="4" fill={RED} />
+        {art==="goalline" && <line x1="26" y1="14" x2="26" y2="136" stroke={RED} strokeWidth="3" />}
+        <path d="M10 60 A30 30 0 0 0 10 90" fill="none" stroke={tp} strokeWidth="3" />
+        <path d="M210 60 A30 30 0 0 1 210 90" fill="none" stroke={tp} strokeWidth="3" />
+        <g style={{ animation:"floaty 2.4s ease-in-out infinite" }}><circle cx="110" cy="75" r="6" fill="#0D2540"/></g>
+      </g>);
+    case "net": case "goal": case "goalline2":
+      return wrap(<g>
+        <rect x="10" y="14" width="200" height="122" rx="26" fill="#F3FAFF" stroke="#B3D9F2" strokeWidth="3" />
+        <g transform="translate(150 50)">
+          <rect x="0" y="0" width="54" height="50" rx="6" fill="#fff" stroke="#9E9E9E" strokeWidth="2"/>
+          <path d="M0 0 H54 V50 H0 Z" fill="none" stroke="#cfd8dc" strokeWidth="1"/>
+          {[10,20,30,40].map(o=><line key={o} x1={o} y1="0" x2={o} y2="50" stroke="#cfd8dc" strokeWidth="1"/>)}
+          {[12,25,38].map(o=><line key={o} x1="0" y1={o} x2="54" y2={o} stroke="#cfd8dc" strokeWidth="1"/>)}
+          <rect x="-4" y="-4" width="8" height="58" rx="3" fill={RED}/>
+          <rect x="-4" y="-4" width="62" height="8" rx="3" fill={RED}/>
+        </g>
+        <g style={{ animation:"slideright 1.8s ease-in-out infinite" }}>
+          <circle cx="60" cy="78" r="8" fill="#0D2540"/>
+        </g>
+        <MiniPlayer x={42} y={78} c={tp} s={1.1}/>
+        <style>{`@keyframes slideright{0%{transform:translateX(0)}70%{transform:translateX(86px)}100%{transform:translateX(86px)}}`}</style>
+      </g>);
+    case "players":
+      return wrap(<g>
+        <rect x="10" y="14" width="200" height="122" rx="26" fill="#F3FAFF" stroke="#B3D9F2" strokeWidth="3" />
+        <g style={{ animation:"floaty 2.6s ease-in-out infinite" }}><MiniPlayer x={55} y={55} c={tp} s={1.3}/></g>
+        <g style={{ animation:"floaty 2.6s ease-in-out 0.3s infinite" }}><MiniPlayer x={120} y={50} c={tp} s={1.3}/></g>
+        <g style={{ animation:"floaty 2.6s ease-in-out 0.6s infinite" }}><MiniPlayer x={160} y={88} c={RED} s={1.3}/></g>
+        <g style={{ animation:"floaty 2.6s ease-in-out 0.45s infinite" }}><MiniPlayer x={70} y={100} c={RED} s={1.3}/></g>
+        <circle cx="110" cy="80" r="6" fill="#0D2540"/>
+      </g>);
+    case "goalie":
+      return wrap(<g>
+        <rect x="10" y="14" width="200" height="122" rx="26" fill="#F3FAFF" stroke="#B3D9F2" strokeWidth="3" />
+        <rect x="150" y="44" width="46" height="60" rx="5" fill="#fff" stroke="#9E9E9E" strokeWidth="2"/>
+        <g style={{ animation:"floaty 1.8s ease-in-out infinite" }}>
+          <ellipse cx="120" cy="78" rx="26" ry="30" fill="#455A64"/>
+          <rect x="98" y="60" width="14" height="40" rx="6" fill="#78909C"/>
+          <rect x="128" y="60" width="14" height="40" rx="6" fill="#78909C"/>
+          <circle cx="120" cy="54" r="15" fill="#FFD9A8"/>
+          <path d="M105 52 A15 15 0 0 1 135 52 L135 46 A15 15 0 0 0 105 46 Z" fill="#455A64"/>
+          <rect x="106" y="50" width="28" height="5" fill="#15334d"/>
+          <circle cx="142" cy="80" r="11" fill="#D84315"/>
+        </g>
+        <g style={{ animation:"slideright2 2.2s ease-in-out infinite" }}><circle cx="55" cy="80" r="7" fill="#0D2540"/></g>
+        <style>{`@keyframes slideright2{0%{transform:translateX(0)}55%{transform:translateX(78px)}100%{transform:translateX(0)}}`}</style>
+      </g>);
+    case "skater":
+      return wrap(<g>
+        <rect x="10" y="14" width="200" height="122" rx="26" fill="#F3FAFF" stroke="#B3D9F2" strokeWidth="3" />
+        <g style={{ animation:"skateglide 2.4s ease-in-out infinite" }}>
+          <ellipse cx="100" cy="74" rx="16" ry="16" fill={tp} stroke="#0D2540" strokeWidth="2.4"/>
+          <circle cx="100" cy="72" r="7" fill="#fff"/>
+          <line x1="113" y1="80" x2="140" y2="98" stroke="#0D2540" strokeWidth="4" strokeLinecap="round"/>
+          <circle cx="143" cy="100" r="6" fill="#0D2540"/>
+        </g>
+        <g opacity="0.4"><path d="M40 78 h28 M44 92 h22" stroke={tp} strokeWidth="4" strokeLinecap="round"/></g>
+      </g>);
+    case "equipment":
+      return wrap(<g>
+        <rect x="10" y="14" width="200" height="122" rx="26" fill="#F3FAFF" stroke="#B3D9F2" strokeWidth="3" />
+        <g style={{ animation:"floaty 2.4s ease-in-out infinite" }}>
+          <path d="M55 50 A22 22 0 0 1 99 50 L99 60 L55 60 Z" fill={tp}/>
+          <rect x="55" y="58" width="44" height="6" fill="#15334d"/>
+        </g>
+        <g style={{ animation:"floaty 2.4s ease-in-out 0.4s infinite" }}>
+          <rect x="120" y="42" width="34" height="42" rx="8" fill="#D84315"/>
+          <rect x="126" y="50" width="22" height="9" rx="3" fill="#fff" opacity="0.7"/>
+        </g>
+        <g style={{ animation:"floaty 2.4s ease-in-out 0.2s infinite" }}>
+          <line x1="60" y1="98" x2="150" y2="120" stroke="#7A4A24" strokeWidth="7" strokeLinecap="round"/>
+          <path d="M148 116 l16 10" stroke="#7A4A24" strokeWidth="9" strokeLinecap="round"/>
+        </g>
+      </g>);
+    case "helmet":
+      return wrap(<g>
+        <rect x="10" y="14" width="200" height="122" rx="26" fill="#F3FAFF" stroke="#B3D9F2" strokeWidth="3" />
+        <g style={{ animation:"floaty 2.2s ease-in-out infinite" }}>
+          <circle cx="110" cy="78" r="34" fill="#FFD9A8"/>
+          <path d="M76 78 A34 34 0 0 1 144 78 L144 64 A34 34 0 0 0 76 64 Z" fill={tp}/>
+          <rect x="74" y="74" width="72" height="9" rx="4" fill="#15334d"/>
+          <circle cx="98" cy="92" r="6" fill="#fff"/><circle cx="122" cy="92" r="6" fill="#fff"/>
+          <circle cx="99" cy="93" r="3" fill="#0D2540"/><circle cx="123" cy="93" r="3" fill="#0D2540"/>
+          <path d="M100 104 Q110 110 120 104" fill="none" stroke="#0D2540" strokeWidth="3" strokeLinecap="round"/>
+        </g>
+        <g style={{ animation:"firework 1.6s ease-out infinite" }}><circle cx="110" cy="78" r="40" fill="none" stroke={GOLD} strokeWidth="3"/></g>
+      </g>);
+    case "stickpuck":
+      return wrap(<g>
+        <rect x="10" y="14" width="200" height="122" rx="26" fill="#F3FAFF" stroke="#B3D9F2" strokeWidth="3" />
+        <line x1="50" y1="40" x2="120" y2="100" stroke="#7A4A24" strokeWidth="9" strokeLinecap="round"/>
+        <path d="M118 96 l38 6" stroke="#7A4A24" strokeWidth="12" strokeLinecap="round"/>
+        <g style={{ animation:"slideright3 1.6s ease-in-out infinite" }}>
+          <ellipse cx="150" cy="106" rx="12" ry="6" fill="#0D2540"/>
+        </g>
+        <style>{`@keyframes slideright3{0%{transform:translateX(0)}60%{transform:translateX(36px)}100%{transform:translateX(36px)}}`}</style>
+      </g>);
+    case "scoreboard":
+      return wrap(<g>
+        <rect x="10" y="14" width="200" height="122" rx="26" fill="#F3FAFF" stroke="#B3D9F2" strokeWidth="3" />
+        <rect x="34" y="40" width="152" height="70" rx="12" fill="#0D2540"/>
+        <text x="74" y="74" fontSize="34" fontWeight="900" fill={tp} textAnchor="middle">2</text>
+        <text x="110" y="72" fontSize="22" fontWeight="900" fill="#fff" textAnchor="middle">–</text>
+        <text x="146" y="74" fontSize="34" fontWeight="900" fill={RED} textAnchor="middle">2</text>
+        <g style={{ animation:"pulsescale 1s ease-in-out infinite" }}>
+          <text x="110" y="100" fontSize="13" fontWeight="900" fill={GOLD} textAnchor="middle">TIE GAME</text>
+        </g>
+      </g>);
+    case "goallight":
+      return wrap(<g>
+        <rect x="10" y="14" width="200" height="122" rx="26" fill="#F3FAFF" stroke="#B3D9F2" strokeWidth="3" />
+        <rect x="86" y="34" width="48" height="30" rx="8" fill="#37474F"/>
+        <g style={{ animation:"goalflash 1s ease-in-out infinite" }}>
+          <circle cx="110" cy="80" r="30" fill={RED}/>
+          <circle cx="110" cy="80" r="44" fill="none" stroke={RED} strokeWidth="4" opacity="0.6"/>
+        </g>
+        <circle cx="110" cy="80" r="30" fill="none" stroke="#37474F" strokeWidth="4"/>
+        <text x="110" y="124" fontSize="14" fontWeight="900" fill={RED} textAnchor="middle">GOAL!</text>
+      </g>);
+    case "offside":
+      return wrap(<g>
+        <rect x="10" y="14" width="200" height="122" rx="26" fill="#F3FAFF" stroke="#B3D9F2" strokeWidth="3" />
+        <line x1="120" y1="14" x2="120" y2="136" stroke={BLUE} strokeWidth="8"/>
+        <g style={{ animation:"floaty 1.8s ease-in-out infinite" }}><MiniPlayer x={155} y={62} c={tp} s={1.3}/></g>
+        <circle cx="80" cy="100" r="7" fill="#0D2540"/>
+        <text x="155" y="40" fontSize="22" textAnchor="middle">🚫</text>
+      </g>);
+    case "icing":
+      return wrap(<g>
+        <rect x="10" y="14" width="200" height="122" rx="26" fill="#F3FAFF" stroke="#B3D9F2" strokeWidth="3" />
+        <MiniPlayer x={48} y={76} c={RED} s={1.2}/>
+        <g style={{ animation:"icingslide 2.2s ease-in-out infinite" }}>
+          <circle cx="64" cy="84" r="7" fill="#0D2540"/>
+          <path d="M-30 84 h22" stroke="#90CAF9" strokeWidth="4" strokeLinecap="round" transform="translate(64 0)" opacity="0.5"/>
+        </g>
+        <line x1="190" y1="20" x2="190" y2="130" stroke={RED} strokeWidth="3"/>
+        <style>{`@keyframes icingslide{0%{transform:translateX(0)}75%{transform:translateX(120px)}100%{transform:translateX(120px)}}`}</style>
+      </g>);
+    case "whistle":
+      return wrap(<g>
+        <rect x="10" y="14" width="200" height="122" rx="26" fill="#F3FAFF" stroke="#B3D9F2" strokeWidth="3" />
+        <g style={{ animation:"floaty 2s ease-in-out infinite" }}>
+          <ellipse cx="100" cy="78" rx="20" ry="20" fill="#FFC107"/>
+          <rect x="116" y="68" width="22" height="14" rx="4" fill="#FFC107"/>
+          <circle cx="100" cy="78" r="5" fill="#0D2540"/>
+        </g>
+        <g style={{ animation:"whistleshake 0.4s ease-in-out infinite", transformOrigin:"100px 78px" }}>
+          <path d="M148 60 q14 -6 20 -16 M152 78 h22 M148 96 q14 6 20 16" stroke={tp} strokeWidth="4" strokeLinecap="round" fill="none"/>
+        </g>
+      </g>);
+    case "penaltybox":
+      return wrap(<g>
+        <rect x="10" y="14" width="200" height="122" rx="26" fill="#F3FAFF" stroke="#B3D9F2" strokeWidth="3" />
+        <rect x="70" y="52" width="80" height="64" rx="8" fill="#fff" stroke={RED} strokeWidth="4"/>
+        {[88,106,124].map(x=><line key={x} x1={x} y1="52" x2={x} y2="116" stroke={RED} strokeWidth="3"/>)}
+        <g style={{ animation:"bob 2s ease-in-out infinite" }}><MiniPlayer x={110} y={92} c={tp} s={1.2}/></g>
+        <text x="110" y="44" fontSize="13" fontWeight="900" fill={RED} textAnchor="middle">PENALTY BOX</text>
+      </g>);
+    case "crease":
+      return wrap(<g>
+        <rect x="10" y="14" width="200" height="122" rx="26" fill="#F3FAFF" stroke="#B3D9F2" strokeWidth="3" />
+        <path d="M150 50 A40 40 0 0 1 150 110 Z" fill="#BBDEFB" stroke={BLUE} strokeWidth="3"/>
+        <rect x="150" y="56" width="40" height="48" rx="5" fill="#fff" stroke="#9E9E9E" strokeWidth="2"/>
+        <g style={{ animation:"floaty 1.8s ease-in-out infinite" }}>
+          <ellipse cx="138" cy="80" rx="18" ry="22" fill="#455A64"/>
+          <circle cx="138" cy="64" r="11" fill="#FFD9A8"/>
+          <rect x="129" y="60" width="18" height="4" fill="#15334d"/>
+        </g>
+        <text x="84" y="44" fontSize="12" fontWeight="900" fill={BLUE} textAnchor="middle">GOALIE CREASE</text>
+      </g>);
+    case "powerplay":
+      return wrap(<g>
+        <rect x="10" y="14" width="200" height="122" rx="26" fill="#F3FAFF" stroke="#B3D9F2" strokeWidth="3" />
+        {[[42,46],[42,86],[78,66],[60,112],[96,100]].map((p,i)=>
+          <g key={i} style={{animation:`floaty 2.4s ease-in-out ${i*0.15}s infinite`}}><MiniPlayer x={p[0]} y={p[1]} c={tp} s={0.95}/></g>)}
+        {[[150,52],[182,82],[150,112],[178,46]].map((p,i)=>
+          <g key={i} style={{animation:`floaty 2.4s ease-in-out ${i*0.2}s infinite`}}><MiniPlayer x={p[0]} y={p[1]} c={RED} s={0.95}/></g>)}
+        <g style={{ animation:"pulsescale 0.9s ease-in-out infinite" }}>
+          <text x="110" y="30" fontSize="14" fontWeight="900" fill={GOLD} textAnchor="middle">5 vs 4 ⚡</text>
+        </g>
+      </g>);
+    case "faceoff":
+      return wrap(<g>
+        <rect x="10" y="14" width="200" height="122" rx="26" fill="#F3FAFF" stroke="#B3D9F2" strokeWidth="3" />
+        <circle cx="110" cy="78" r="34" fill="none" stroke={RED} strokeWidth="3"/>
+        <circle cx="110" cy="78" r="5" fill={RED}/>
+        <g style={{ animation:"floaty 1.6s ease-in-out infinite" }}><MiniPlayer x={74} y={78} c={tp} s={1.2}/></g>
+        <g style={{ animation:"floaty 1.6s ease-in-out 0.3s infinite" }}><g transform="scale(-1,1) translate(-292,0)"><MiniPlayer x={146} y={78} c={RED} s={1.2}/></g></g>
+        <g style={{ animation:"bob 0.8s ease-in-out infinite" }}><circle cx="110" cy="62" r="6" fill="#0D2540"/></g>
+      </g>);
+    case "positions":
+      return wrap(<g>
+        <rect x="10" y="14" width="200" height="122" rx="26" fill="#F3FAFF" stroke="#B3D9F2" strokeWidth="3" />
+        <MiniPlayer x={56} y={46} c={tp} s={1.15}/>
+        <MiniPlayer x={56} y={78} c={tp} s={1.15}/>
+        <MiniPlayer x={56} y={110} c={tp} s={1.15}/>
+        <text x="56" y="132" fontSize="9" fontWeight="900" fill={tp} textAnchor="middle">FORWARDS</text>
+        <MiniPlayer x={118} y={58} c={RED} s={1.15}/>
+        <MiniPlayer x={118} y={98} c={RED} s={1.15}/>
+        <text x="118" y="132" fontSize="9" fontWeight="900" fill={RED} textAnchor="middle">DEFENSE</text>
+        <ellipse cx="176" cy="78" rx="15" ry="17" fill="#455A64"/>
+        <text x="176" y="132" fontSize="9" fontWeight="900" fill="#455A64" textAnchor="middle">GOALIE</text>
+      </g>);
+    case "bench":
+      return wrap(<g>
+        <rect x="10" y="14" width="200" height="122" rx="26" fill="#F3FAFF" stroke="#B3D9F2" strokeWidth="3" />
+        <rect x="36" y="88" width="148" height="14" rx="6" fill="#8D6E63"/>
+        <rect x="44" y="100" width="10" height="22" fill="#8D6E63"/>
+        <rect x="166" y="100" width="10" height="22" fill="#8D6E63"/>
+        <g style={{ animation:"floaty 2.2s ease-in-out infinite" }}><MiniPlayer x={70} y={74} c={tp} s={1.1}/></g>
+        <g style={{ animation:"floaty 2.2s ease-in-out 0.4s infinite" }}><MiniPlayer x={150} y={74} c={tp} s={1.1}/></g>
+        <g style={{ animation:"swap 2s ease-in-out infinite" }}><MiniPlayer x={110} y={50} c={RED} s={1.1}/></g>
+        <text x="110" y="124" fontSize="11" fontWeight="900" fill="#8D6E63" textAnchor="middle">THE BENCH</text>
+        <style>{`@keyframes swap{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}`}</style>
+      </g>);
+    case "overtimeclock":
+      return wrap(<g>
+        <rect x="10" y="14" width="200" height="122" rx="26" fill="#F3FAFF" stroke="#B3D9F2" strokeWidth="3" />
+        <circle cx="110" cy="76" r="40" fill="#0D2540"/>
+        <circle cx="110" cy="76" r="40" fill="none" stroke={GOLD} strokeWidth="4"/>
+        <text x="110" y="72" fontSize="15" fontWeight="900" fill="#fff" textAnchor="middle">OT</text>
+        <g style={{ animation:"spin 3s linear infinite", transformOrigin:"110px 76px" }}>
+          <line x1="110" y1="76" x2="110" y2="48" stroke={GOLD} strokeWidth="4" strokeLinecap="round"/>
+        </g>
+        <text x="110" y="96" fontSize="11" fontWeight="900" fill={GOLD} textAnchor="middle">SUDDEN</text>
+        <circle cx="110" cy="76" r="4" fill={GOLD}/>
+      </g>);
+    case "shootout":
+      return wrap(<g>
+        <rect x="10" y="14" width="200" height="122" rx="26" fill="#F3FAFF" stroke="#B3D9F2" strokeWidth="3" />
+        <rect x="158" y="48" width="40" height="54" rx="5" fill="#fff" stroke="#9E9E9E" strokeWidth="2"/>
+        <ellipse cx="156" cy="76" rx="16" ry="20" fill="#455A64"/>
+        <g style={{ animation:"skateglide 2s ease-in-out infinite" }}>
+          <MiniPlayer x={70} y={78} c={tp} s={1.25}/>
+        </g>
+        <g style={{ animation:"slideright3 1.4s ease-in-out infinite" }}><circle cx="95" cy="86" r="6" fill="#0D2540"/></g>
+        <text x="100" y="38" fontSize="13" fontWeight="900" fill={tp} textAnchor="middle">1 vs 1!</text>
+      </g>);
+    case "cup":
+      return wrap(<g>
+        <rect x="10" y="14" width="200" height="122" rx="26" fill="#F3FAFF" stroke="#B3D9F2" strokeWidth="3" />
+        <g style={{ animation:"floaty 2.4s ease-in-out infinite" }}>
+          <path d="M80 38 H140 L134 70 A24 24 0 0 1 86 70 Z" fill={GOLD} stroke="#E09600" strokeWidth="2"/>
+          <rect x="100" y="88" width="20" height="14" fill={GOLD}/>
+          <rect x="84" y="100" width="52" height="12" rx="3" fill="#E09600"/>
+          <rect x="78" y="110" width="64" height="14" rx="4" fill={GOLD}/>
+          <path d="M80 44 q-16 4 -16 18 M140 44 q16 4 16 18" fill="none" stroke={GOLD} strokeWidth="6" strokeLinecap="round"/>
+        </g>
+        {[[60,40],[160,46],[110,24]].map((p,i)=>
+          <g key={i} style={{animation:`firework 1.4s ease-out ${i*0.3}s infinite`}}>
+            <text x={p[0]} y={p[1]} fontSize="16" textAnchor="middle">✨</text>
+          </g>)}
+      </g>);
+    default:
+      return wrap(<g><rect x="10" y="14" width="200" height="122" rx="26" fill="#F3FAFF" stroke="#B3D9F2" strokeWidth="3"/><text x="110" y="84" fontSize="40" textAnchor="middle">🏒</text></g>);
+  }
+}
+
+/* ============================ RINK SCENE (scenario animation) ============================ */
+const PLAYS = {
+  goal: { effect:"goal",
+    puck:[[120,90],[250,86],[300,86]],
+    actors:[{role:"att",steps:[[132,86],[236,86],[260,86]]},{role:"goalie",steps:[[288,86],[288,86],[288,108]]}] },
+  save: { effect:"save",
+    puck:[[120,92],[252,86],[280,86]],
+    actors:[{role:"att",steps:[[132,86],[232,86],[244,86]]},{role:"goalie",steps:[[288,86],[288,86],[286,86]]}] },
+  offside: { effect:"whistle", line:"R",
+    puck:[[150,118],[186,118],[186,118]],
+    actors:[{role:"att",steps:[[150,60],[238,60],[238,60]]}] },
+  onside: { effect:"check", line:"R",
+    puck:[[150,86],[238,86],[276,86]],
+    actors:[{role:"att",steps:[[150,62],[206,68],[256,80]]}] },
+  icing: { effect:"whistle",
+    puck:[[92,96],[300,86],[300,86]],
+    actors:[{role:"def",steps:[[84,90],[96,90],[96,90]]}] },
+  trip: { effect:"penalty",
+    puck:[[170,112],[178,118],[178,118]],
+    actors:[{role:"att",steps:[[118,84],[150,92],[150,92]]},{role:"opp",fall:true,steps:[[160,96],[172,112],[176,120]]}] },
+  checkbehind: { effect:"penalty",
+    puck:[[214,118],[218,118],[218,118]],
+    actors:[{role:"att",steps:[[118,88],[176,96],[184,98]]},{role:"opp",fall:true,steps:[[188,96],[214,108],[230,118]]}] },
+  faceoff: { effect:"check", center:true,
+    puck:[[160,66],[160,86],[160,86]],
+    actors:[{role:"att",steps:[[142,90],[148,92],[148,92]]},{role:"oppF",steps:[[178,90],[172,92],[172,92]]}] },
+  goaliecover: { effect:"whistle",
+    puck:[[206,86],[282,86],[282,86]],
+    actors:[{role:"att",steps:[[182,86],[244,86],[252,86]]},{role:"goalie",steps:[[288,86],[288,86],[288,86]]}] },
+  powerplay: { effect:"powerplay", special:true },
+};
+
+function RinkActor({ pos, color, fall, mirror }) {
+  return (
+    <g style={{
+      transform:`translate(${pos[0]}px,${pos[1]}px) rotate(${fall?72:0}deg)`,
+      transition:"transform 2.3s cubic-bezier(.33,1,.45,1)",
+    }}>
+      <ellipse rx="12" ry="12" fill={color} stroke="#0D2540" strokeWidth="2.4" />
+      <circle cy="-1.5" r="5" fill="#fff" opacity="0.9" />
+      <line x1={mirror?-10:10} y1="3" x2={mirror?-24:24} y2="12" stroke="#0D2540" strokeWidth="3.4" strokeLinecap="round" />
+    </g>
+  );
+}
+
+function RinkScene({ play, resolved, theme }) {
+  const [step, setStep] = useState(0);
+  const cfg = PLAYS[play] || PLAYS.goal;
+  const tp = (theme && theme.primary) || BLUE;
+  const opp = tp === RED ? "#1565C0" : RED;
+  useEffect(() => {
+    setStep(0);
+    const t = setTimeout(() => setStep(1), 240);
+    return () => clearTimeout(t);
+  }, [play]);
+  useEffect(() => { if (resolved) setStep(2); }, [resolved]);
+
+  const colorFor = (role) =>
+    role === "att" ? tp : role === "goalie" ? "#455A64" : (role === "opp" || role === "oppF" || role === "def") ? opp : tp;
+
+  return (
+    <svg viewBox="0 0 320 172" width="100%" height="100%" style={{ overflow:"visible" }}>
+      <rect x="6" y="6" width="308" height="160" rx="40" fill="#F3FAFF" stroke="#B3D9F2" strokeWidth="4" />
+      <line x1="160" y1="6" x2="160" y2="166" stroke={RED} strokeWidth="3" />
+      <line x1="115" y1="6" x2="115" y2="166" stroke={BLUE} strokeWidth={cfg.line==="R"?3:4} />
+      <line x1="205" y1="6" x2="205" y2="166" stroke={BLUE} strokeWidth={cfg.line==="R"?7:4} opacity={cfg.line==="R"?1:1} />
+      <circle cx="160" cy="86" r="22" fill="none" stroke={RED} strokeWidth="2.4" />
+      <circle cx="160" cy="86" r="4" fill={RED} />
+      <line x1="34" y1="6" x2="34" y2="166" stroke={RED} strokeWidth="2" />
+      <line x1="286" y1="6" x2="286" y2="166" stroke={RED} strokeWidth="2" />
+      <path d="M286 64 A26 26 0 0 0 286 108" fill="#BBDEFB" stroke={BLUE} strokeWidth="2" />
+      <path d="M34 64 A26 26 0 0 1 34 108" fill="#BBDEFB" stroke={BLUE} strokeWidth="2" />
+      <rect x="20" y="68" width="14" height="36" rx="3" fill="#fff" stroke="#9E9E9E" strokeWidth="2" />
+      <rect x="286" y="68" width="14" height="36" rx="3" fill="#fff" stroke="#9E9E9E" strokeWidth="2" />
+
+      {cfg.special ? (
+        <g>
+          {[[70,50],[70,120],[110,86],[95,40],[100,130]].map((p,i)=>
+            <g key={"b"+i} style={{ transform:`translate(${p[0]}px,${p[1]}px)` }}>
+              <RinkActor pos={[0,0]} color={tp} />
+            </g>)}
+          {[[200,56],[238,90],[200,120]].map((p,i)=>
+            <g key={"r"+i} style={{ transform:`translate(${p[0]}px,${p[1]}px)` }}>
+              <RinkActor pos={[0,0]} color={opp} mirror />
+            </g>)}
+          <g style={{ transform:"translate(286px,138px)" }}>
+            <rect x="-16" y="-14" width="32" height="28" rx="4" fill="#fff" stroke={RED} strokeWidth="2.5" />
+            <RinkActor pos={[0,0]} color={opp} mirror />
+          </g>
+          <text x="286" y="120" fontSize="9" fontWeight="900" fill={RED} textAnchor="middle">BOX</text>
+        </g>
+      ) : (
+        <g>
+          {cfg.actors.map((a,i)=>(
+            <RinkActor key={i} pos={a.steps[step]} color={colorFor(a.role)} fall={a.fall} mirror={a.role==="oppF"} />
+          ))}
+          <g style={{
+            transform:`translate(${cfg.puck[step][0]}px,${cfg.puck[step][1]}px)`,
+            transition:"transform 2.3s cubic-bezier(.4,0,.3,1)",
+          }}>
+            <g style={{ animation:"puckspin 0.5s linear infinite" }}>
+              <ellipse rx="6" ry="6" fill="#0D2540" />
+              <ellipse rx="6" ry="2" cy="-2" fill="#37475a" />
+            </g>
+          </g>
+        </g>
+      )}
+
+      {/* effect overlays when resolved */}
+      {step===2 && cfg.effect==="goal" && (
+        <g style={{ animation:"goalflash 0.45s ease-in-out 4" }}>
+          <circle cx="293" cy="30" r="9" fill={RED} />
+          <circle cx="293" cy="30" r="16" fill="none" stroke={RED} strokeWidth="3" opacity="0.5" />
+          <text x="160" y="92" fontSize="30" fontWeight="900" fill={RED} textAnchor="middle" stroke="#fff" strokeWidth="1">GOAL!</text>
+        </g>
+      )}
+      {step===2 && (cfg.effect==="whistle") && (
+        <g style={{ animation:"popin 0.4s ease-out" }}>
+          <circle cx="160" cy="40" r="20" fill="#FFC107" />
+          <text x="160" y="47" fontSize="18" textAnchor="middle">📣</text>
+        </g>
+      )}
+      {step===2 && cfg.effect==="penalty" && (
+        <g style={{ animation:"popin 0.4s ease-out" }}>
+          <rect x="138" y="22" width="44" height="30" rx="6" fill="#fff" stroke={RED} strokeWidth="3" />
+          <text x="160" y="43" fontSize="16" textAnchor="middle">⚠️</text>
+        </g>
+      )}
+      {step===2 && (cfg.effect==="check"||cfg.effect==="save") && (
+        <g style={{ animation:"popin 0.4s ease-out" }}>
+          <circle cx="160" cy="40" r="18" fill="#4CAF50" />
+          <path d="M152 40 l5 6 l11 -12" stroke="#fff" strokeWidth="4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+      )}
+    </svg>
+  );
+}
+
+/* ============================ SMALL UI ============================ */
+function Confetti() {
+  const pieces = useMemo(() => Array.from({ length: 46 }, (_, i) => ({
+    left: Math.random() * 100,
+    delay: Math.random() * 0.45,
+    dur: 1.6 + Math.random() * 1.5,
+    color: ["#2196F3","#E53935","#FFB300","#4CAF50","#FF7043","#ffffff","#AB47BC"][i % 7],
+    size: 6 + Math.random() * 9,
+    rot: Math.random() * 360,
+  })), []);
+  return (
+    <div className="absolute inset-0 pointer-events-none overflow-hidden" style={{ zIndex: 60 }}>
+      {pieces.map((p, i) => (
+        <div key={i} style={{
+          position:"absolute", left:p.left+"%", top:"-30px",
+          width:p.size, height:p.size*0.6, background:p.color, borderRadius:2,
+          transform:`rotate(${p.rot}deg)`,
+          animation:`confettifall ${p.dur}s ${p.delay}s ease-in forwards`,
+        }} />
+      ))}
+    </div>
+  );
+}
+
+function Hearts({ lives, breaking }) {
+  return (
+    <div className="flex items-center gap-0.5">
+      {[0,1,2,3,4].map(i => (
+        <div key={i} style={{ animation: breaking===i ? "heartbreak 0.6s ease-in forwards" : "none" }}>
+          {Icon.heart(i < lives ? RED : "#D6E4EE")}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function XPBar({ xp, color }) {
+  const inLvl = xp % 100;
+  return (
+    <div className="w-full">
+      <div className="h-3.5 rounded-full bg-white/35 overflow-hidden relative">
+        <div className="h-full rounded-full transition-all duration-700"
+          style={{ width: Math.max(6, inLvl) + "%", background: `linear-gradient(90deg,${GOLD},#FFD54F)` }} />
+      </div>
+    </div>
+  );
+}
+
+function Toggle({ on, onChange }) {
+  return (
+    <button onClick={onChange} className="press" style={{
+      width: 64, height: 36, borderRadius: 20,
+      background: on ? "#4CAF50" : "#CFD8DC",
+      position: "relative", border: "none", cursor: "pointer",
+      boxShadow: "inset 0 2px 5px rgba(0,0,0,0.18)",
+    }}>
+      <div style={{
+        width: 28, height: 28, borderRadius: "50%", background: "#fff",
+        position: "absolute", top: 4, left: on ? 32 : 4,
+        transition: "left .2s cubic-bezier(.34,1.6,.5,1)",
+        boxShadow: "0 2px 5px rgba(0,0,0,0.3)",
+      }} />
+    </button>
+  );
+}
+
+/* ============================ GAME STATE ============================ */
+const levelOf = (xp) => Math.floor(xp / 100) + 1;
+const rankOf = (lvl) => RANKS[Math.min(lvl - 1, RANKS.length - 1)];
+
+const initialState = {
+  avatar: -1,
+  view: "home",
+  tab: "home",
+  theme: "blue",
+  settings: { sound: true, voice: true, readToMe: false, music: false },
+  xp: 0,
+  lives: 5,
+  nextLifeAt: null,
+  streak: 4,
+  streakToday: false,
+  completed: [],
+  badges: [],
+  newBadge: null,
+  lessonId: null,
+  pageIndex: 0,
+  lessonStartAt: 0,
+  lessonLivesLost: 0,
+  scenarioIndex: 0,
+  scenarioPhase: "watch",
+  selectedAnswer: null,
+  scenarioCorrect: [],
+  penaltyRight: 0,
+  correctStreak: 0,
+  lastWrong: false,
+  questDone: false,
+  lessonAllCorrect: false,
+  lastEarnedXP: 0,
+  shake: 0,
+  confetti: 0,
+  heartBreak: -1,
+  pendingLevel: 0,
+};
+
+function checkBadges(st, ev = {}) {
+  const have = new Set(st.badges);
+  const cond = {
+    first_goal: st.completed.includes(1),
+    rule_rookie: [1,2,3,4,5].every(x => st.completed.includes(x)),
+    penalty_pro: st.penaltyRight >= 10,
+    speed_skater: !!ev.speed,
+    hat_trick: !!ev.hatTrick,
+    cup_bound: LESSONS.every(l => st.completed.includes(l.id)),
+    iron_goalie: !!ev.iron,
+    comeback: !!ev.comeback,
+  };
+  const earned = Object.keys(cond).filter(k => cond[k] && !have.has(k));
+  if (earned.length) return { ...st, badges: [...st.badges, ...earned], newBadge: earned[earned.length - 1] };
+  return st;
+}
+
+function reducer(s, a) {
+  switch (a.type) {
+    case "PICK_AVATAR": return { ...s, avatar: a.id };
+    case "SET_TAB": return { ...s, tab: a.tab, view: a.tab };
+    case "SET_THEME": return { ...s, theme: a.theme };
+    case "SET_AVATAR": return { ...s, avatar: a.id };
+    case "SET_SETTING": return { ...s, settings: { ...s.settings, [a.key]: a.value } };
+    case "CLEAR_BADGE": return { ...s, newBadge: null };
+    case "CLEAR_LEVEL": return { ...s, pendingLevel: 0 };
+    case "TICK_REGEN": {
+      if (s.lives >= 5 || !s.nextLifeAt || a.now < s.nextLifeAt) return s;
+      const lives = s.lives + 1;
+      return { ...s, lives, nextLifeAt: lives < 5 ? a.now + REGEN_MS : null };
+    }
+    case "REFILL_LIVES":
+      return { ...s, lives: 5, nextLifeAt: null };
+    case "START_LESSON": {
+      const l = LESSON_MAP[a.id];
+      if (!l) return s;
+      const unlocked = a.id === 1 || s.completed.includes(a.id - 1);
+      if (!unlocked) return s;
+      return { ...s, view: "lesson", lessonId: a.id, pageIndex: 0,
+        lessonStartAt: Date.now(), lessonLivesLost: 0,
+        scenarioIndex: 0, scenarioPhase: "watch", selectedAnswer: null, scenarioCorrect: [] };
+    }
+    case "LESSON_NEXT": {
+      const l = LESSON_MAP[s.lessonId];
+      if (s.pageIndex < l.pages.length - 1) return { ...s, pageIndex: s.pageIndex + 1 };
+      return { ...s, view: "scenario", scenarioIndex: 0, scenarioPhase: "watch", selectedAnswer: null, scenarioCorrect: [] };
+    }
+    case "LESSON_PREV":
+      return { ...s, pageIndex: Math.max(0, s.pageIndex - 1) };
+    case "SCENARIO_READY":
+      return s.scenarioPhase === "watch" ? { ...s, scenarioPhase: "question" } : s;
+    case "ANSWER": {
+      if (s.scenarioPhase !== "question") return s;
+      const l = LESSON_MAP[s.lessonId];
+      const sc = l.scenarios[s.scenarioIndex];
+      const correct = a.idx === sc.correct;
+      const practice = s.lives <= 0;
+      let st = { ...s, selectedAnswer: a.idx, scenarioPhase: "result" };
+      st.scenarioCorrect = [...s.scenarioCorrect];
+      st.scenarioCorrect[s.scenarioIndex] = correct;
+      if (correct) {
+        const beforeLevel = levelOf(s.xp);
+        if (!practice) st.xp = s.xp + 10;
+        st.correctStreak = s.correctStreak + 1;
+        st.lastWrong = false;
+        st.confetti = s.confetti + 1;
+        if (sc.penalty) st.penaltyRight = s.penaltyRight + 1;
+        if (!practice && levelOf(st.xp) > beforeLevel) st.pendingLevel = levelOf(st.xp);
+        const hatTrick = st.correctStreak >= 3;
+        const comeback = s.lastWrong;
+        if (st.penaltyRight >= QUEST.goal && !st.questDone) {
+          st.questDone = true;
+          if (!practice) {
+            const bl = levelOf(st.xp);
+            st.xp += QUEST.reward;
+            if (levelOf(st.xp) > bl) st.pendingLevel = levelOf(st.xp);
+          }
+        }
+        st = checkBadges(st, { hatTrick, comeback });
+      } else {
+        st.correctStreak = 0;
+        st.lastWrong = true;
+        st.shake = s.shake + 1;
+        if (!practice) {
+          st.lives = Math.max(0, s.lives - 1);
+          st.lessonLivesLost = s.lessonLivesLost + 1;
+          st.heartBreak = st.lives;
+          if (!s.nextLifeAt) st.nextLifeAt = Date.now() + REGEN_MS;
+        }
+      }
+      return st;
+    }
+    case "CLEAR_HEARTBREAK": return { ...s, heartBreak: -1 };
+    case "NEXT_SCENARIO": {
+      const l = LESSON_MAP[s.lessonId];
+      if (s.scenarioIndex < l.scenarios.length - 1) {
+        return { ...s, scenarioIndex: s.scenarioIndex + 1, scenarioPhase: "watch", selectedAnswer: null };
+      }
+      // complete the lesson
+      let st = { ...s, view: "complete" };
+      const allCorrect = st.scenarioCorrect.length === l.scenarios.length && st.scenarioCorrect.every(Boolean);
+      const practice = s.lives <= 0;
+      const correctCount = st.scenarioCorrect.filter(Boolean).length;
+      let earned = 0;
+      if (!practice) {
+        earned = correctCount * 10 + 50 + (allCorrect ? 20 : 0);
+        const bl = levelOf(s.xp);
+        st.xp = s.xp + 50 + (allCorrect ? 20 : 0);
+        if (levelOf(st.xp) > bl) st.pendingLevel = levelOf(st.xp);
+      }
+      st.lastEarnedXP = earned;
+      st.lessonAllCorrect = allCorrect;
+      if (!st.completed.includes(s.lessonId)) st.completed = [...st.completed, s.lessonId];
+      if (!st.streakToday) { st.streakToday = true; st.streak = s.streak + 1; }
+      const speed = Date.now() - s.lessonStartAt < 120000;
+      const iron = s.lessonLivesLost === 0;
+      st = checkBadges(st, { speed, iron });
+      return st;
+    }
+    case "FINISH_LESSON":
+      return { ...s, view: "home", tab: "home", lessonId: null };
+    case "QUIT_LESSON":
+      return { ...s, view: "home", tab: "home", lessonId: null };
+    default: return s;
+  }
+}
+
+/* ============================ HOME SCREEN ============================ */
+function HomeScreen({ state, dispatch, theme, speak, openMini }) {
+  const lvl = levelOf(state.xp);
+  const questProg = Math.min(state.penaltyRight, QUEST.goal);
+  return (
+    <div className="no-scrollbar h-full overflow-y-auto" style={{ background: "linear-gradient(180deg,#E8F4FF 0%,#FFFFFF 100%)" }}>
+      {/* header */}
+      <div style={{ background: `linear-gradient(160deg,${theme.primary},${theme.dark})`, borderBottomLeftRadius: 30, borderBottomRightRadius: 30 }}
+        className="px-4 pt-3 pb-5 text-white">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1.5">
+            <div className="bg-white/20 rounded-2xl px-2.5 py-1 flex items-center gap-1">
+              {Icon.flame("#FF7043")}
+              <span className="font-black text-lg">{state.streak}</span>
+            </div>
+            <Hearts lives={state.lives} breaking={-1} />
+          </div>
+          <div className="bg-white/20 rounded-2xl px-3 py-1 flex items-center gap-1">
+            {Icon.star(GOLD)}
+            <span className="font-black text-lg">{state.xp}</span>
+          </div>
+        </div>
+        <div className="flex items-end gap-2 mt-1">
+          <div style={{ animation: "bob 3s ease-in-out infinite" }}>
+            <Mascot mood="wave" color={theme.glow === GOLD ? GOLD : "#fff"} size={84} />
+          </div>
+          <div className="flex-1 pb-2">
+            <div className="font-black text-2xl leading-none" style={{ letterSpacing: 0.5 }}>PUCK PRO</div>
+            <div className="text-white/90 font-extrabold text-sm mt-0.5">Lvl {lvl} · {rankOf(lvl)}</div>
+            <div className="mt-1.5"><XPBar xp={state.xp} color={theme.primary} /></div>
+            <div className="text-white/80 text-xs font-bold mt-0.5">{state.xp % 100}/100 XP to next level</div>
+          </div>
+        </div>
+      </div>
+
+      {/* daily quest */}
+      <div className="px-4 -mt-3">
+        <div className="bg-white rounded-3xl p-3 flex items-center gap-3"
+          style={{ boxShadow: "0 8px 20px rgba(13,37,64,0.12)", border: state.questDone ? `2px solid #4CAF50` : `2px solid ${GOLD}` }}>
+          <div className="text-3xl" style={{ animation: "floaty 2.4s ease-in-out infinite" }}>{state.questDone ? "✅" : QUEST.icon}</div>
+          <div className="flex-1">
+            <div className="font-black text-xs" style={{ color: GOLD }}>DAILY QUEST</div>
+            <div className="font-extrabold text-sm" style={{ color: NAVY }}>{QUEST.text}</div>
+            <div className="h-2.5 rounded-full bg-gray-200 mt-1 overflow-hidden">
+              <div className="h-full rounded-full" style={{ width: (questProg / QUEST.goal * 100) + "%", background: state.questDone ? "#4CAF50" : GOLD }} />
+            </div>
+          </div>
+          <div className="font-black text-sm" style={{ color: state.questDone ? "#4CAF50" : NAVY }}>
+            {state.questDone ? `+${QUEST.reward}` : `${questProg}/${QUEST.goal}`}
+          </div>
+        </div>
+      </div>
+
+      {state.lives <= 0 && (
+        <div className="px-4 mt-3">
+          <button onClick={() => { Sound.tap(); openMini(); }}
+            className="press w-full rounded-2xl py-2.5 font-black text-white text-sm flex items-center justify-center gap-2"
+            style={{ background: RED, boxShadow: "0 5px 0 #B71C1C" }}>
+            💔 Out of hearts! Play a mini-game →
+          </button>
+        </div>
+      )}
+
+      {/* learning path */}
+      <div className="px-4 pt-4 pb-6">
+        {PERIODS.map(per => {
+          const lessons = LESSONS.filter(l => l.period === per.n);
+          const periodDone = lessons.every(l => state.completed.includes(l.id));
+          return (
+            <div key={per.n} className="mb-2">
+              <div className="flex items-center gap-2 my-3">
+                <div className="h-1 flex-1 rounded-full" style={{ background: theme.primary, opacity: 0.25 }} />
+                <div className="rounded-2xl px-3 py-1.5 font-black text-sm text-white flex items-center gap-1"
+                  style={{ background: periodDone ? "#4CAF50" : theme.primary }}>
+                  {periodDone && Icon.check("#fff")}
+                  {per.name}: {per.sub}
+                </div>
+                <div className="h-1 flex-1 rounded-full" style={{ background: theme.primary, opacity: 0.25 }} />
+              </div>
+              <div className="flex flex-col items-center gap-1">
+                {lessons.map((l, idx) => {
+                  const done = state.completed.includes(l.id);
+                  const unlocked = l.id === 1 || state.completed.includes(l.id - 1);
+                  const current = unlocked && !done;
+                  const offset = [-58, 58, 0, -58, 58][idx % 5];
+                  return (
+                    <div key={l.id} className="flex flex-col items-center">
+                      <button
+                        onClick={() => {
+                          Sound.tap();
+                          if (!unlocked) return;
+                          speak(`Lesson ${l.id}. ${l.title}`);
+                          dispatch({ type: "START_LESSON", id: l.id });
+                        }}
+                        className="press relative flex flex-col items-center"
+                        style={{ transform: `translateX(${offset}px)` }}>
+                        {current && (
+                          <div className="absolute" style={{ width: 86, height: 86, top: -7, borderRadius: "50%",
+                            border: `3px solid ${theme.primary}`, animation: "pulsering 1.6s ease-out infinite" }} />
+                        )}
+                        <div className="flex items-center justify-center"
+                          style={{
+                            width: 72, height: 72, borderRadius: "50%",
+                            background: done ? `linear-gradient(160deg,${GOLD},#FFD54F)`
+                              : unlocked ? `linear-gradient(160deg,${theme.primary},${theme.dark})`
+                              : "#C5D3DE",
+                            boxShadow: unlocked ? `0 6px 0 ${done ? "#E09600" : theme.dark}` : "0 5px 0 #9DB0BE",
+                            animation: current ? "pulsescale 1.6s ease-in-out infinite" : "none",
+                          }}>
+                          {done ? (
+                            <div className="flex flex-col items-center">{Icon.check("#fff")}</div>
+                          ) : !unlocked ? (
+                            Icon.lock("#fff")
+                          ) : (
+                            <div className="flex flex-col items-center leading-none">
+                              <span className="text-2xl">{l.icon}</span>
+                              <span className="text-white font-black text-xs mt-0.5">{l.id}</span>
+                            </div>
+                          )}
+                        </div>
+                        <div className="font-extrabold text-xs mt-1 text-center" style={{ color: unlocked ? NAVY : "#9DB0BE", maxWidth: 100 }}>
+                          {l.title}
+                        </div>
+                      </button>
+                      {idx < lessons.length - 1 && (
+                        <div className="flex gap-1.5 my-1">
+                          {[0,1,2].map(d => <div key={d} style={{ width: 5, height: 5, borderRadius: "50%", background: theme.primary, opacity: 0.3 }} />)}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+        <div className="text-center text-xs font-bold mt-3" style={{ color: "#9DB0BE" }}>🏒 More lessons coming soon!</div>
+      </div>
+    </div>
+  );
+}
+
+/* ============================ LESSON SCREEN ============================ */
+function LessonScreen({ state, dispatch, theme, speak }) {
+  const l = LESSON_MAP[state.lessonId];
+  const page = l.pages[state.pageIndex];
+  const isLast = state.pageIndex === l.pages.length - 1;
+
+  useEffect(() => {
+    if (state.settings.readToMe) speak(page.n);
+  }, [state.pageIndex, state.lessonId]);
+
+  return (
+    <div className="h-full flex flex-col" style={{ background: "linear-gradient(180deg,#E8F4FF 0%,#FFFFFF 100%)" }}>
+      <div className="px-4 pt-3 flex items-center gap-3">
+        <button onClick={() => { Sound.tap(); dispatch({ type: "QUIT_LESSON" }); }}
+          className="press rounded-full bg-white p-1.5" style={{ boxShadow: "0 3px 8px rgba(0,0,0,0.12)" }}>
+          {Icon.back(NAVY)}
+        </button>
+        <div className="flex-1 h-3.5 rounded-full bg-white overflow-hidden" style={{ boxShadow: "inset 0 2px 4px rgba(0,0,0,0.1)" }}>
+          <div className="h-full rounded-full transition-all duration-500"
+            style={{ width: ((state.pageIndex + 1) / l.pages.length * 100) + "%", background: `linear-gradient(90deg,${theme.primary},${theme.glow})` }} />
+        </div>
+        <div className="font-black text-sm" style={{ color: theme.primary }}>{state.pageIndex + 1}/{l.pages.length}</div>
+      </div>
+
+      <div className="flex-1 flex flex-col items-center justify-center px-5 -mt-2">
+        <div key={state.pageIndex} className="w-full flex flex-col items-center" style={{ animation: "popin 0.4s cubic-bezier(.34,1.4,.5,1)" }}>
+          <div className="bg-white rounded-3xl p-3 w-full" style={{ boxShadow: "0 12px 30px rgba(13,37,64,0.14)", height: 220 }}>
+            <Art art={page.art} theme={theme} />
+          </div>
+          <div className="font-black text-2xl text-center mt-4" style={{ color: NAVY }}>{page.t}</div>
+          <div className="font-extrabold text-base text-center mt-1" style={{ color: "#5B7388" }}>{page.b}</div>
+          <button onClick={() => { Sound.tap(); speak(page.n); }}
+            className="press mt-4 rounded-full px-5 py-2.5 flex items-center gap-2 font-black text-white"
+            style={{ background: theme.primary, boxShadow: `0 5px 0 ${theme.dark}` }}>
+            {Icon.speaker("#fff")}
+            <span className="text-sm">Read to me</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="px-5 pb-6 pt-2">
+        <button onClick={() => { Sound.tap(); dispatch({ type: "LESSON_NEXT" }); }}
+          className="press w-full rounded-3xl py-4 font-black text-white text-xl flex items-center justify-center gap-2"
+          style={{ background: `linear-gradient(160deg,${theme.primary},${theme.dark})`, boxShadow: `0 7px 0 ${theme.dark}` }}>
+          {isLast ? "Let's Play!" : "Next"}
+          <span style={{ animation: "arrowbounce 1s ease-in-out infinite" }}>{Icon.arrow("#fff")}</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ============================ SCENARIO SCREEN ============================ */
+function ScenarioScreen({ state, dispatch, theme, speak, onMascot }) {
+  const l = LESSON_MAP[state.lessonId];
+  const sc = l.scenarios[state.scenarioIndex];
+  const phase = state.scenarioPhase;
+  const answered = phase === "result";
+  const correct = answered && state.selectedAnswer === sc.correct;
+
+  useEffect(() => {
+    if (phase === "watch") {
+      const t = setTimeout(() => dispatch({ type: "SCENARIO_READY" }), 3000);
+      return () => clearTimeout(t);
+    }
+  }, [phase, state.scenarioIndex]);
+
+  useEffect(() => {
+    if (phase === "question" && state.settings.readToMe) speak(sc.q);
+  }, [phase, state.scenarioIndex]);
+
+  useEffect(() => {
+    if (phase === "result") {
+      if (correct) {
+        const eff = (PLAYS[sc.play] || {}).effect;
+        if (eff === "goal") Sound.goal(); else Sound.correct();
+        onMascot(ENCOURAGE[Math.floor(Math.random() * ENCOURAGE.length)]);
+      } else {
+        Sound.wrong();
+      }
+    }
+  }, [phase]);
+
+  const handleAnswer = (idx) => {
+    if (phase !== "question") return;
+    Sound.tap();
+    dispatch({ type: "ANSWER", idx });
+  };
+
+  return (
+    <div className="h-full flex flex-col" style={{ background: "linear-gradient(180deg,#E8F4FF 0%,#FFFFFF 100%)" }}>
+      <div className="px-4 pt-3 flex items-center gap-2">
+        <button onClick={() => { Sound.tap(); dispatch({ type: "QUIT_LESSON" }); }}
+          className="press rounded-full bg-white p-1.5" style={{ boxShadow: "0 3px 8px rgba(0,0,0,0.12)" }}>
+          {Icon.back(NAVY)}
+        </button>
+        <div className="flex-1 flex gap-1">
+          {l.scenarios.map((_, i) => (
+            <div key={i} className="flex-1 h-2.5 rounded-full"
+              style={{ background: i < state.scenarioIndex ? (state.scenarioCorrect[i] ? "#4CAF50" : "#FFB300")
+                : i === state.scenarioIndex ? theme.primary : "#D6E4EE" }} />
+          ))}
+        </div>
+        <Hearts lives={state.lives} breaking={state.heartBreak} />
+      </div>
+
+      {/* the rink / scene */}
+      <div className="px-4 pt-2">
+        <div className="bg-white rounded-3xl p-2.5 relative" style={{ boxShadow: "0 10px 26px rgba(13,37,64,0.14)", height: 200 }}>
+          {sc.scene === "rink"
+            ? <RinkScene key={sc.id} play={sc.play} resolved={answered} theme={theme} />
+            : <Art art={sc.art} theme={theme} />}
+          {phase === "watch" && (
+            <div className="absolute top-3 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 font-black text-xs text-white flex items-center gap-1"
+              style={{ background: theme.primary }}>
+              <span style={{ animation: "pulsescale 0.8s infinite" }}>👀</span> Watch closely...
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* question */}
+      <div className="px-5 pt-3 text-center">
+        {phase === "watch" ? (
+          <div className="font-black text-lg" style={{ color: "#9DB0BE" }}>Get ready...</div>
+        ) : (
+          <div key={state.scenarioIndex} style={{ animation: "popin 0.35s cubic-bezier(.34,1.4,.5,1)" }}>
+            <div className="font-black text-xl" style={{ color: NAVY }}>
+              {sc.scene === "rink" && !answered ? "What happens next?" : sc.q}
+            </div>
+            {sc.scene === "rink" && !answered && (
+              <div className="font-extrabold text-sm mt-0.5" style={{ color: "#5B7388" }}>{sc.q}</div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* answer cards */}
+      <div className="flex-1 flex flex-col justify-end px-4 pb-4 gap-2.5">
+        {phase !== "watch" && sc.opts.map((o, idx) => {
+          const isCorrectCard = idx === sc.correct;
+          const isPicked = state.selectedAnswer === idx;
+          let bg = "#fff", border = "#D6E4EE", txt = NAVY, sh = "0 5px 0 #D6E4EE";
+          let anim = "none";
+          if (answered) {
+            if (isCorrectCard) { bg = "#E8F8EC"; border = "#4CAF50"; sh = "0 5px 0 #4CAF50"; }
+            if (isPicked && !correct) { bg = "#FDECEA"; border = RED; sh = "0 5px 0 " + RED; anim = "cardshake 0.4s ease-in-out"; }
+          }
+          return (
+            <button key={idx} disabled={answered} onClick={() => handleAnswer(idx)}
+              className="press w-full rounded-3xl px-4 py-3 flex items-center gap-3"
+              style={{ background: bg, border: `3px solid ${border}`, boxShadow: sh,
+                animation: anim, transform: answered && isCorrectCard ? "scale(1.03)" : "scale(1)",
+                transition: "transform .2s" }}>
+              <div className="text-3xl">{o.i}</div>
+              <div className="font-black text-lg flex-1 text-left" style={{ color: txt }}>{o.l}</div>
+              {answered && isCorrectCard && Icon.check("#4CAF50")}
+              {answered && isPicked && !correct && <span className="text-xl">❌</span>}
+            </button>
+          );
+        })}
+
+        {answered && (
+          <div style={{ animation: "popin 0.35s ease-out" }}>
+            <div className="rounded-2xl px-4 py-2.5 text-center font-extrabold text-sm"
+              style={{ background: correct ? "#E8F8EC" : "#FFF6E0", color: correct ? "#2E7D32" : "#9A6B00" }}>
+              {correct ? "🎉 " : "💡 "}{sc.explain}
+            </div>
+            <button onClick={() => { Sound.tap(); dispatch({ type: "NEXT_SCENARIO" }); }}
+              className="press w-full rounded-3xl py-3.5 mt-2.5 font-black text-white text-lg flex items-center justify-center gap-2"
+              style={{ background: `linear-gradient(160deg,${theme.primary},${theme.dark})`, boxShadow: `0 6px 0 ${theme.dark}` }}>
+              {state.scenarioIndex < l.scenarios.length - 1 ? "Next" : "Finish"}
+              {Icon.arrow("#fff")}
+            </button>
+          </div>
+        )}
+        {phase === "watch" && (
+          <div className="h-[200px] flex items-center justify-center">
+            <div style={{ animation: "skateglide 1.4s ease-in-out infinite" }}><Mascot mood="idle" color={theme.primary} size={70} /></div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ============================ LESSON COMPLETE SCREEN ============================ */
+function CompleteScreen({ state, dispatch, theme }) {
+  const l = LESSON_MAP[state.lessonId];
+  const correctCount = state.scenarioCorrect.filter(Boolean).length;
+  const total = l.scenarios.length;
+  const stars = correctCount === total ? 3 : correctCount >= Math.ceil(total / 2) ? 2 : 1;
+  useEffect(() => { Sound.coin(); }, []);
+  return (
+    <div className="h-full flex flex-col items-center justify-center px-6 text-center"
+      style={{ background: `linear-gradient(180deg,${theme.primary} 0%,${theme.dark} 100%)` }}>
+      <div style={{ animation: "dance 0.7s ease-in-out infinite" }}>
+        <Mascot mood="dance" color="#fff" size={120} />
+      </div>
+      <div className="font-black text-3xl text-white mt-2" style={{ animation: "popin 0.5s ease-out" }}>Lesson Done!</div>
+      <div className="font-extrabold text-white/90 mt-0.5">{l.title}</div>
+
+      <div className="flex gap-2 mt-4">
+        {[0,1,2].map(i => (
+          <div key={i} style={{ animation: `popin 0.5s ${0.2 + i * 0.18}s both` }}>
+            <svg viewBox="0 0 24 24" width="48" height="48">
+              <path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.8 5.4 21l1.4-7L1.6 9.3l7-.8L12 2Z"
+                fill={i < stars ? GOLD : "rgba(255,255,255,0.25)"} stroke="#fff" strokeWidth="1" />
+            </svg>
+          </div>
+        ))}
+      </div>
+
+      <div className="bg-white rounded-3xl p-4 mt-5 w-full" style={{ boxShadow: "0 10px 24px rgba(0,0,0,0.25)" }}>
+        <div className="flex items-center justify-around">
+          <div className="flex flex-col items-center">
+            <div className="text-2xl">{Icon.star(GOLD)}</div>
+            <div className="font-black text-xl" style={{ color: NAVY }}>+{state.lastEarnedXP}</div>
+            <div className="font-bold text-xs" style={{ color: "#9DB0BE" }}>XP earned</div>
+          </div>
+          <div className="w-px h-12 bg-gray-200" />
+          <div className="flex flex-col items-center">
+            <div className="text-2xl">✅</div>
+            <div className="font-black text-xl" style={{ color: NAVY }}>{correctCount}/{total}</div>
+            <div className="font-bold text-xs" style={{ color: "#9DB0BE" }}>correct</div>
+          </div>
+        </div>
+        {state.lives <= 0 && (
+          <div className="mt-2 text-xs font-extrabold" style={{ color: RED }}>Practice mode — no XP. Refill hearts!</div>
+        )}
+        {state.lessonAllCorrect && state.lives > 0 && (
+          <div className="mt-2 text-xs font-extrabold" style={{ color: "#4CAF50" }}>⭐ Perfect! +20 bonus XP</div>
+        )}
+      </div>
+
+      <button onClick={() => { Sound.tap(); dispatch({ type: "FINISH_LESSON" }); }}
+        className="press w-full rounded-3xl py-4 mt-5 font-black text-xl"
+        style={{ background: GOLD, color: NAVY, boxShadow: "0 7px 0 #E09600" }}>
+        Continue 🏒
+      </button>
+    </div>
+  );
+}
+
+/* ============================ PROFILE SCREEN ============================ */
+function fmtTime(ms) {
+  if (ms <= 0) return "0:00";
+  const s = Math.ceil(ms / 1000);
+  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+}
+
+function ProfileScreen({ state, theme, now, openMini }) {
+  const lvl = levelOf(state.xp);
+  const av = AVATARS[state.avatar] || AVATARS[0];
+  const lifeMs = state.nextLifeAt ? state.nextLifeAt - now : 0;
+  return (
+    <div className="no-scrollbar h-full overflow-y-auto" style={{ background: "linear-gradient(180deg,#E8F4FF 0%,#FFFFFF 100%)" }}>
+      <div style={{ background: `linear-gradient(160deg,${theme.primary},${theme.dark})`, borderBottomLeftRadius: 30, borderBottomRightRadius: 30 }}
+        className="px-4 pt-4 pb-5 text-white flex flex-col items-center">
+        <div className="rounded-full bg-white p-1.5" style={{ boxShadow: "0 6px 16px rgba(0,0,0,0.25)" }}>
+          <Avatar id={state.avatar} size={92} />
+        </div>
+        <div className="font-black text-2xl mt-2">{av.name}</div>
+        <div className="rounded-full bg-white/20 px-3 py-1 font-extrabold text-sm mt-1">Lvl {lvl} · {rankOf(lvl)}</div>
+        <div className="w-full mt-3"><XPBar xp={state.xp} color={theme.primary} /></div>
+        <div className="font-bold text-xs text-white/85 mt-1">{state.xp % 100}/100 XP · {state.xp} total</div>
+      </div>
+
+      {/* stats row */}
+      <div className="px-4 -mt-3 grid grid-cols-3 gap-2">
+        {[
+          { ic: Icon.flame("#FF7043"), v: state.streak, l: "Day Streak" },
+          { ic: Icon.star(GOLD), v: state.xp, l: "Total XP" },
+          { ic: Icon.trophy(GOLD), v: state.badges.length, l: "Badges" },
+        ].map((x, i) => (
+          <div key={i} className="bg-white rounded-2xl py-2.5 flex flex-col items-center" style={{ boxShadow: "0 6px 16px rgba(13,37,64,0.1)" }}>
+            <div>{x.ic}</div>
+            <div className="font-black text-lg" style={{ color: NAVY }}>{x.v}</div>
+            <div className="font-bold text-[10px]" style={{ color: "#9DB0BE" }}>{x.l}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* lives */}
+      <div className="px-4 mt-3">
+        <div className="bg-white rounded-3xl p-3" style={{ boxShadow: "0 6px 16px rgba(13,37,64,0.1)" }}>
+          <div className="flex items-center justify-between">
+            <div className="font-black text-sm" style={{ color: NAVY }}>Hearts</div>
+            <Hearts lives={state.lives} breaking={-1} />
+          </div>
+          <div className="font-bold text-xs mt-1" style={{ color: "#9DB0BE" }}>
+            {state.lives >= 5 ? "Hearts full — you're ready!" : `Next heart in ${fmtTime(lifeMs)}`}
+          </div>
+          {state.lives < 5 && (
+            <button onClick={() => { Sound.tap(); openMini(); }}
+              className="press w-full rounded-2xl py-2 mt-2 font-black text-white text-sm"
+              style={{ background: RED, boxShadow: "0 4px 0 #B71C1C" }}>
+              🏒 Play mini-game to refill
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* trophy case */}
+      <div className="px-4 mt-3 pb-6">
+        <div className="font-black text-lg mb-2" style={{ color: NAVY }}>🏆 Trophy Case</div>
+        <div className="grid grid-cols-2 gap-2">
+          {BADGES.map(b => {
+            const earned = state.badges.includes(b.id);
+            return (
+              <div key={b.id} className="rounded-2xl p-2.5 flex items-center gap-2"
+                style={{ background: earned ? "#fff" : "#EEF3F7",
+                  border: earned ? `2px solid ${GOLD}` : "2px solid #E0E8EE",
+                  boxShadow: earned ? "0 6px 14px rgba(255,179,0,0.25)" : "none",
+                  animation: earned ? "glowpulse 2.4s ease-in-out infinite" : "none" }}>
+                <div className="text-2xl" style={{ filter: earned ? "none" : "grayscale(1)", opacity: earned ? 1 : 0.4 }}>{b.icon}</div>
+                <div>
+                  <div className="font-black text-xs" style={{ color: earned ? NAVY : "#9DB0BE" }}>{b.name}</div>
+                  <div className="font-bold text-[9px]" style={{ color: "#9DB0BE" }}>{b.desc}</div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============================ SETTINGS SCREEN ============================ */
+function SettingsScreen({ state, dispatch, theme, setParent }) {
+  const Row = ({ label, hint, children }) => (
+    <div className="bg-white rounded-2xl px-3.5 py-3 flex items-center justify-between" style={{ boxShadow: "0 5px 14px rgba(13,37,64,0.08)" }}>
+      <div>
+        <div className="font-black text-sm" style={{ color: NAVY }}>{label}</div>
+        {hint && <div className="font-bold text-[10px]" style={{ color: "#9DB0BE" }}>{hint}</div>}
+      </div>
+      {children}
+    </div>
+  );
+  return (
+    <div className="no-scrollbar h-full overflow-y-auto px-4 pb-6"
+      style={{ background: "linear-gradient(180deg,#E8F4FF 0%,#FFFFFF 100%)" }}>
+      <div className="font-black text-2xl pt-4 pb-3" style={{ color: NAVY }}>⚙️ Settings</div>
+
+      <div className="flex flex-col gap-2">
+        <Row label="Sound effects" hint="Clicks, horns and cheers">
+          <Toggle on={state.settings.sound} onChange={() => { Sound.tap(); dispatch({ type: "SET_SETTING", key: "sound", value: !state.settings.sound }); }} />
+        </Row>
+        <Row label="Voice narrator" hint="Hear the lessons out loud">
+          <Toggle on={state.settings.voice} onChange={() => { Sound.tap(); dispatch({ type: "SET_SETTING", key: "voice", value: !state.settings.voice }); }} />
+        </Row>
+        <Row label="Read to me mode" hint="Auto-read every screen">
+          <Toggle on={state.settings.readToMe} onChange={() => { Sound.tap(); dispatch({ type: "SET_SETTING", key: "readToMe", value: !state.settings.readToMe }); }} />
+        </Row>
+        <Row label="Background music" hint="Cheerful music loop">
+          <Toggle on={state.settings.music} onChange={() => { Sound.tap(); dispatch({ type: "SET_SETTING", key: "music", value: !state.settings.music }); }} />
+        </Row>
+      </div>
+
+      <div className="font-black text-lg mt-4 mb-2" style={{ color: NAVY }}>Pick your player</div>
+      <div className="grid grid-cols-4 gap-2">
+        {AVATARS.map(a => (
+          <button key={a.id} onClick={() => { Sound.tap(); dispatch({ type: "SET_AVATAR", id: a.id }); }}
+            className="press rounded-2xl p-1.5 flex flex-col items-center"
+            style={{ background: "#fff", border: state.avatar === a.id ? `3px solid ${theme.primary}` : "3px solid #E0E8EE" }}>
+            <Avatar id={a.id} size={48} />
+          </button>
+        ))}
+      </div>
+
+      <div className="font-black text-lg mt-4 mb-2" style={{ color: NAVY }}>Team colors</div>
+      <div className="grid grid-cols-2 gap-2">
+        {Object.keys(THEMES).map(k => {
+          const t = THEMES[k];
+          return (
+            <button key={k} onClick={() => { Sound.tap(); dispatch({ type: "SET_THEME", theme: k }); }}
+              className="press rounded-2xl p-2.5 flex items-center gap-2"
+              style={{ background: "#fff", border: state.theme === k ? `3px solid ${t.primary}` : "3px solid #E0E8EE" }}>
+              <div className="flex">
+                <div style={{ width: 22, height: 22, borderRadius: "50% 0 0 50%", background: t.primary }} />
+                <div style={{ width: 22, height: 22, borderRadius: "0 50% 50% 0", background: t.glow }} />
+              </div>
+              <span className="font-black text-xs" style={{ color: NAVY }}>{t.name}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <button onClick={() => { Sound.tap(); setParent(true); }}
+        className="press w-full rounded-2xl py-3 mt-4 font-black text-white text-sm"
+        style={{ background: NAVY, boxShadow: "0 5px 0 #061522" }}>
+        👪 Parent Info — About PUCK PRO
+      </button>
+    </div>
+  );
+}
+
+/* ============================ AVATAR PICKER ============================ */
+function AvatarPicker({ onPick, theme }) {
+  const [sel, setSel] = useState(0);
+  return (
+    <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center"
+      style={{ background: `linear-gradient(180deg,${theme.primary} 0%,${theme.dark} 100%)`, zIndex: 80 }}>
+      <div style={{ animation: "bob 2.6s ease-in-out infinite" }}><Mascot mood="wave" color="#fff" size={104} /></div>
+      <div className="font-black text-3xl text-white mt-1">Hi! I'm Coach Puck!</div>
+      <div className="font-extrabold text-white/90 mt-1">Pick your hockey player!</div>
+      <div className="grid grid-cols-2 gap-3 mt-5 w-full">
+        {AVATARS.map(a => (
+          <button key={a.id} onClick={() => { Sound.tap(); setSel(a.id); }}
+            className="press rounded-3xl p-3 flex flex-col items-center"
+            style={{ background: "#fff", border: sel === a.id ? `4px solid ${GOLD}` : "4px solid transparent",
+              transform: sel === a.id ? "scale(1.04)" : "scale(1)", transition: "transform .15s" }}>
+            <Avatar id={a.id} size={70} />
+            <div className="font-black text-sm mt-1" style={{ color: NAVY }}>{a.name}</div>
+          </button>
+        ))}
+      </div>
+      <button onClick={() => { Sound.coin(); onPick(sel); }}
+        className="press w-full rounded-3xl py-4 mt-6 font-black text-xl"
+        style={{ background: GOLD, color: NAVY, boxShadow: "0 7px 0 #E09600" }}>
+        Let's Play! 🏒
+      </button>
+    </div>
+  );
+}
+
+/* ============================ LEVEL UP OVERLAY ============================ */
+function LevelUpOverlay({ level, theme, onClose }) {
+  return (
+    <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center"
+      style={{ background: "rgba(13,37,64,0.94)", zIndex: 85 }}>
+      {[["18%","22%"],["78%","20%"],["30%","70%"],["72%","68%"],["50%","12%"]].map((p, i) => (
+        <div key={i} className="absolute" style={{ left: p[0], top: p[1] }}>
+          <div style={{ width: 60, height: 60, borderRadius: "50%",
+            background: `radial-gradient(circle,${[GOLD,RED,BLUE,"#4CAF50","#AB47BC"][i]},transparent)`,
+            animation: `firework 1.4s ${i * 0.25}s ease-out infinite` }} />
+        </div>
+      ))}
+      <div style={{ animation: "dance 0.6s ease-in-out infinite" }}><Mascot mood="dance" color="#fff" size={130} /></div>
+      <div className="font-black text-white mt-3" style={{ fontSize: 40, animation: "popin 0.6s cubic-bezier(.34,1.5,.5,1)" }}>LEVEL UP!</div>
+      <div className="rounded-full px-5 py-2 mt-2 font-black text-xl" style={{ background: GOLD, color: NAVY }}>
+        Level {level} · {rankOf(level)}
+      </div>
+      <div className="font-extrabold text-white/85 mt-3">You're getting awesome! 🌟</div>
+      <button onClick={() => { Sound.tap(); onClose(); }}
+        className="press rounded-3xl px-10 py-3.5 mt-6 font-black text-white text-lg"
+        style={{ background: theme.primary, boxShadow: `0 6px 0 ${theme.dark}` }}>
+        Let's Go!
+      </button>
+    </div>
+  );
+}
+
+/* ============================ BADGE TOAST ============================ */
+function BadgeToast({ badgeId }) {
+  const b = BADGE_MAP[badgeId];
+  if (!b) return null;
+  return (
+    <div className="absolute left-1/2 -translate-x-1/2" style={{ top: 54, zIndex: 88, animation: "slidedown 0.4s cubic-bezier(.34,1.5,.5,1)" }}>
+      <div className="rounded-2xl px-4 py-2 flex items-center gap-2"
+        style={{ background: "#fff", border: `3px solid ${GOLD}`, boxShadow: "0 8px 22px rgba(0,0,0,0.3)" }}>
+        <div className="text-3xl" style={{ animation: "pulsescale 0.7s infinite" }}>{b.icon}</div>
+        <div>
+          <div className="font-black text-[10px]" style={{ color: GOLD }}>BADGE UNLOCKED!</div>
+          <div className="font-black text-sm" style={{ color: NAVY }}>{b.name}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============================ MASCOT BUBBLE ============================ */
+function MascotBubble({ msg, theme }) {
+  if (!msg) return null;
+  return (
+    <div className="absolute" style={{ right: 10, bottom: 96, zIndex: 70, animation: "bubblepop 0.35s cubic-bezier(.34,1.6,.5,1)" }}>
+      <div className="flex items-end gap-1">
+        <div style={{ animation: "dance 0.6s ease-in-out infinite" }}><Mascot mood="cheer" color={theme.primary} size={62} /></div>
+      </div>
+      <div className="absolute" style={{ right: 46, bottom: 52 }}>
+        <div className="rounded-2xl px-3 py-1.5 font-black text-sm whitespace-nowrap"
+          style={{ background: "#fff", color: NAVY, boxShadow: "0 5px 14px rgba(0,0,0,0.2)", border: `2px solid ${theme.primary}` }}>
+          {msg}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============================ MINI-GAME (refill hearts) ============================ */
+function MiniGame({ theme, onWin, onClose }) {
+  const TARGET = 8;
+  const [taps, setTaps] = useState(0);
+  const [pos, setPos] = useState({ x: 50, y: 50 });
+  const [done, setDone] = useState(false);
+  const move = () => setPos({ x: 12 + Math.random() * 76, y: 14 + Math.random() * 64 });
+  const hit = () => {
+    if (done) return;
+    Sound.coin();
+    const n = taps + 1;
+    setTaps(n);
+    if (n >= TARGET) { setDone(true); setTimeout(() => { Sound.levelup(); onWin(); }, 500); }
+    else move();
+  };
+  return (
+    <div className="absolute inset-0 flex flex-col items-center justify-center px-6"
+      style={{ background: "rgba(13,37,64,0.93)", zIndex: 82 }}>
+      <div className="font-black text-2xl text-white">Puck Catch! 🥏</div>
+      <div className="font-extrabold text-white/85 text-sm mt-0.5">Tap the puck {TARGET} times to refill hearts!</div>
+      <div className="font-black text-xl mt-2" style={{ color: GOLD }}>{taps} / {TARGET}</div>
+      <div className="relative mt-3 rounded-3xl"
+        style={{ width: "100%", height: 280, background: "linear-gradient(180deg,#E8F4FF,#fff)", border: `3px solid ${theme.primary}`, overflow: "hidden" }}>
+        {done ? (
+          <div className="absolute inset-0 flex flex-col items-center justify-center">
+            <div style={{ animation: "dance 0.6s infinite" }}><Mascot mood="dance" color={theme.primary} size={90} /></div>
+            <div className="font-black text-xl mt-1" style={{ color: "#4CAF50" }}>Hearts Refilled! ❤️</div>
+          </div>
+        ) : (
+          <button onClick={hit} className="absolute press"
+            style={{ left: pos.x + "%", top: pos.y + "%", transform: "translate(-50%,-50%)",
+              transition: "left .15s, top .15s" }}>
+            <svg viewBox="0 0 60 60" width="56" height="56">
+              <ellipse cx="30" cy="30" rx="24" ry="24" fill="#0D2540" />
+              <ellipse cx="30" cy="24" rx="24" ry="8" fill="#37475a" />
+              <ellipse cx="30" cy="24" rx="14" ry="4" fill="#56697e" />
+            </svg>
+          </button>
+        )}
+      </div>
+      <button onClick={() => { Sound.tap(); onClose(); }}
+        className="press rounded-2xl px-8 py-2.5 mt-4 font-black text-white text-sm"
+        style={{ background: "rgba(255,255,255,0.2)" }}>
+        {done ? "Done" : "Skip"}
+      </button>
+    </div>
+  );
+}
+
+/* ============================ PARENT PANEL ============================ */
+function ParentPanel({ state, theme, onClose }) {
+  return (
+    <div className="absolute inset-0 flex items-end" style={{ background: "rgba(13,37,64,0.6)", zIndex: 84 }}
+      onClick={onClose}>
+      <div className="bg-white w-full rounded-t-3xl p-5 no-scrollbar overflow-y-auto" style={{ maxHeight: "82%", animation: "popin 0.3s ease-out" }}
+        onClick={e => e.stopPropagation()}>
+        <div className="w-12 h-1.5 rounded-full bg-gray-300 mx-auto mb-3" />
+        <div className="font-black text-2xl" style={{ color: NAVY }}>About PUCK PRO 🏒</div>
+        <p className="font-extrabold text-sm mt-2" style={{ color: "#5B7388" }}>
+          PUCK PRO teaches kids ages 6–10 the rules of ice hockey through short, playful lessons and "what happens next?" scenario games.
+        </p>
+        <div className="rounded-2xl p-3 mt-3" style={{ background: "#E8F4FF" }}>
+          <div className="font-black text-sm" style={{ color: NAVY }}>Your child's progress</div>
+          <div className="grid grid-cols-3 gap-2 mt-2 text-center">
+            <div><div className="font-black text-xl" style={{ color: theme.primary }}>{state.completed.length}/15</div><div className="text-[10px] font-bold" style={{ color: "#5B7388" }}>Lessons</div></div>
+            <div><div className="font-black text-xl" style={{ color: theme.primary }}>{state.xp}</div><div className="text-[10px] font-bold" style={{ color: "#5B7388" }}>XP earned</div></div>
+            <div><div className="font-black text-xl" style={{ color: theme.primary }}>{state.badges.length}/8</div><div className="text-[10px] font-bold" style={{ color: "#5B7388" }}>Badges</div></div>
+          </div>
+        </div>
+        <div className="font-black text-sm mt-3" style={{ color: NAVY }}>Tips for grown-ups</div>
+        <ul className="font-bold text-xs mt-1 space-y-1" style={{ color: "#5B7388" }}>
+          <li>• Play together — ask your child to explain each rule.</li>
+          <li>• Hearts refill over time or with a fun mini-game.</li>
+          <li>• Turn on "Read to me" for pre-readers.</li>
+          <li>• Sessions are short by design — perfect for daily play.</li>
+        </ul>
+        <button onClick={onClose} className="press w-full rounded-2xl py-3 mt-4 font-black text-white"
+          style={{ background: theme.primary, boxShadow: `0 5px 0 ${theme.dark}` }}>
+          Got it!
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ============================ STATUS BAR ============================ */
+function StatusBar({ now }) {
+  const d = new Date(now);
+  let h = d.getHours();
+  const m = String(d.getMinutes()).padStart(2, "0");
+  h = h % 12 || 12;
+  return (
+    <div className="relative flex items-center justify-between px-7 text-white font-black text-sm" style={{ height: 46 }}>
+      <div style={{ width: 56 }}>{h}:{m}</div>
+      {/* dynamic island */}
+      <div className="absolute left-1/2 -translate-x-1/2" style={{ top: 8, width: 110, height: 30, background: "#000", borderRadius: 20 }} />
+      <div className="flex items-center gap-1.5" style={{ width: 56, justifyContent: "flex-end" }}>
+        <svg width="18" height="12" viewBox="0 0 18 12">
+          {[0,1,2,3].map(i => <rect key={i} x={i*4.5} y={9-i*3} width="3" height={3+i*3} rx="1" fill="#fff" />)}
+        </svg>
+        <svg width="16" height="12" viewBox="0 0 16 12">
+          <path d="M8 11 A1 1 0 0 0 8 11" fill="#fff"/>
+          <path d="M2 5 A8 8 0 0 1 14 5" stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round"/>
+          <path d="M4.5 7.5 A4.5 4.5 0 0 1 11.5 7.5" stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round"/>
+          <circle cx="8" cy="10" r="1.4" fill="#fff"/>
+        </svg>
+        <svg width="26" height="13" viewBox="0 0 26 13">
+          <rect x="1" y="2" width="20" height="9" rx="2.5" fill="none" stroke="#fff" strokeWidth="1.4" opacity="0.6"/>
+          <rect x="3" y="4" width="14" height="5" rx="1" fill="#fff"/>
+          <rect x="22" y="5" width="2" height="3" rx="1" fill="#fff" opacity="0.6"/>
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+/* ============================ BOTTOM NAV ============================ */
+function BottomNav({ tab, theme, onTab }) {
+  const items = [
+    { id: "home", icon: Icon.home, label: "Learn" },
+    { id: "profile", icon: Icon.trophy, label: "Trophies" },
+    { id: "settings", icon: Icon.gear, label: "Settings" },
+  ];
+  return (
+    <div className="flex items-center justify-around bg-white px-2 pt-1.5 pb-1"
+      style={{ borderTop: "1px solid #EEF3F7", boxShadow: "0 -4px 16px rgba(13,37,64,0.06)" }}>
+      {items.map(it => {
+        const active = tab === it.id;
+        return (
+          <button key={it.id} onClick={() => { Sound.tap(); onTab(it.id); }}
+            className="press flex flex-col items-center px-5 py-1">
+            <div style={{ animation: active ? "tabhop 0.5s ease-out" : "none" }}>
+              {it.icon(active ? theme.primary : "#9DB0BE")}
+            </div>
+            <div className="font-black text-[10px] mt-0.5" style={{ color: active ? theme.primary : "#9DB0BE" }}>{it.label}</div>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ============================ APP ============================ */
+function App() {
+  const [state, dispatch] = useReducer(reducer, initialState);
+  const [now, setNow] = useState(Date.now());
+  const [scale, setScale] = useState(1);
+  const [shaking, setShaking] = useState(false);
+  const [mascotMsg, setMascotMsg] = useState(null);
+  const [showMini, setShowMini] = useState(false);
+  const [showParent, setShowParent] = useState(false);
+  const theme = THEMES[state.theme];
+
+  const speak = useCallback((t) => Speech.speak(t), []);
+
+  /* clock + life regen */
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  useEffect(() => {
+    if (state.nextLifeAt && now >= state.nextLifeAt) dispatch({ type: "TICK_REGEN", now });
+  }, [now, state.nextLifeAt]);
+
+  /* responsive scale */
+  useEffect(() => {
+    const fit = () => {
+      const s = Math.min(1, (window.innerWidth - 12) / 390, (window.innerHeight - 12) / 844);
+      setScale(s > 0.3 ? s : 1);
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []);
+
+  /* sound + speech + music settings */
+  useEffect(() => { Sound.setEnabled(state.settings.sound); }, [state.settings.sound]);
+  useEffect(() => { Speech.setEnabled(state.settings.voice); }, [state.settings.voice]);
+  useEffect(() => {
+    if (state.settings.music && state.settings.sound) Sound.startMusic();
+    else Sound.stopMusic();
+  }, [state.settings.music, state.settings.sound]);
+
+  /* level up sound */
+  useEffect(() => { if (state.pendingLevel > 0) Sound.levelup(); }, [state.pendingLevel]);
+
+  /* badge toast */
+  useEffect(() => {
+    if (state.newBadge) {
+      Sound.badge();
+      const t = setTimeout(() => dispatch({ type: "CLEAR_BADGE" }), 2900);
+      return () => clearTimeout(t);
+    }
+  }, [state.newBadge]);
+
+  /* heart break clear */
+  useEffect(() => {
+    if (state.heartBreak >= 0) {
+      const t = setTimeout(() => dispatch({ type: "CLEAR_HEARTBREAK" }), 700);
+      return () => clearTimeout(t);
+    }
+  }, [state.heartBreak]);
+
+  /* screen shake */
+  useEffect(() => {
+    if (state.shake > 0) {
+      setShaking(true);
+      const t = setTimeout(() => setShaking(false), 420);
+      return () => clearTimeout(t);
+    }
+  }, [state.shake]);
+
+  /* mascot bubble */
+  const popMascot = useCallback((msg) => {
+    setMascotMsg(msg);
+    setTimeout(() => setMascotMsg(null), 2200);
+  }, []);
+
+  const onTab = (tab) => dispatch({ type: "SET_TAB", tab });
+  const showNav = ["home", "profile", "settings"].includes(state.view);
+
+  let screen;
+  if (state.view === "lesson") screen = <LessonScreen state={state} dispatch={dispatch} theme={theme} speak={speak} />;
+  else if (state.view === "scenario") screen = <ScenarioScreen state={state} dispatch={dispatch} theme={theme} speak={speak} onMascot={popMascot} />;
+  else if (state.view === "complete") screen = <CompleteScreen state={state} dispatch={dispatch} theme={theme} />;
+  else if (state.view === "profile") screen = <ProfileScreen state={state} theme={theme} now={now} openMini={() => setShowMini(true)} />;
+  else if (state.view === "settings") screen = <SettingsScreen state={state} dispatch={dispatch} theme={theme} setParent={setShowParent} />;
+  else screen = <HomeScreen state={state} dispatch={dispatch} theme={theme} speak={speak} openMini={() => setShowMini(true)} />;
+
+  return (
+    <div onPointerDown={() => Sound.unlock()}
+      style={{ transform: `scale(${scale})`, transformOrigin: "center" }}>
+      {/* iPhone frame */}
+      <div style={{
+        width: 390, height: 844, background: "#0a0a0a", borderRadius: 56,
+        padding: 12, boxShadow: "0 30px 70px rgba(0,0,0,0.6), 0 0 0 2px #2a2a2a",
+        position: "relative",
+      }}>
+        <div style={{
+          width: "100%", height: "100%", background: "#E8F4FF", borderRadius: 44,
+          overflow: "hidden", position: "relative", display: "flex", flexDirection: "column",
+        }}>
+          {/* status bar */}
+          <div style={{ background: state.view === "complete" ? theme.dark : theme.primary, flexShrink: 0 }}>
+            <StatusBar now={now} />
+          </div>
+
+          {/* app content */}
+          <div className="flex-1 relative overflow-hidden"
+            style={{ animation: shaking ? "shakeX 0.4s ease-in-out" : "none" }}>
+            {screen}
+          </div>
+
+          {/* bottom nav */}
+          {showNav && <BottomNav tab={state.tab} theme={theme} onTab={onTab} />}
+
+          {/* home indicator */}
+          <div style={{ flexShrink: 0, background: showNav ? "#fff"
+            : state.view === "complete" ? theme.dark : "transparent", paddingBottom: 6, paddingTop: 4 }}>
+            <div style={{ width: 130, height: 5, borderRadius: 3, margin: "0 auto",
+              background: state.view === "complete" ? "rgba(255,255,255,0.9)" : "#0D2540" }} />
+          </div>
+
+          {/* overlays */}
+          {state.confetti > 0 && <Confetti key={state.confetti} />}
+          {mascotMsg && <MascotBubble msg={mascotMsg} theme={theme} />}
+          {state.newBadge && <BadgeToast badgeId={state.newBadge} />}
+          {state.pendingLevel > 0 && (
+            <LevelUpOverlay level={state.pendingLevel} theme={theme} onClose={() => dispatch({ type: "CLEAR_LEVEL" })} />
+          )}
+          {showMini && (
+            <MiniGame theme={theme}
+              onWin={() => { dispatch({ type: "REFILL_LIVES" }); setShowMini(false); }}
+              onClose={() => setShowMini(false)} />
+          )}
+          {showParent && <ParentPanel state={state} theme={theme} onClose={() => setShowParent(false)} />}
+          {state.avatar === -1 && (
+            <AvatarPicker theme={theme} onPick={(id) => { dispatch({ type: "PICK_AVATAR", id }); popMascot("Welcome to PUCK PRO!"); }} />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+
+</script>
+</body>
+</html>
